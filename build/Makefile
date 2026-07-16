@@ -1,14 +1,14 @@
 # Compiler and flags
 CC = gcc
 
-CFLAGS = -Wall -Wextra -Wshadow -Wconversion -Wstrict-prototype -Wundef -pedantic -Og -ggdb3
+CFLAGS = -Wall -Wextra -Wshadow -Wconversion -Wstrict-prototypes -Wundef -pedantic -Og -ggdb3
 CFLAGS += $(CDBFLAGS)
 
 LDFLAGS = -lraylib -lm
 LDFLAGS += $(LDDBFLAGS)
 
 TARGET = main
-SRCDIR = .
+SRCDIR = ../src
 SRCS = $(wildcard $(SRCDIR)/*.c)
 OBJS = $(notdir $(SRCS:.c=.o))
 
