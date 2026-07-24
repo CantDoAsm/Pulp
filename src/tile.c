@@ -52,15 +52,15 @@ Map *load_map_from_file(FILE *in_file) {
       map->tiles[i * map->width * map->height + j] = (Tile){
           .dest =
               (Rectangle){
-                  .x = (int)(j % map->width) * SPR_SIZE,
-                  .y = (int)(j / map->width) * SPR_SIZE,
+                  .x = (float)(j % map->width) * SPR_SIZE,
+                  .y = (float)(j / map->width) * SPR_SIZE,
                   .width = SPR_SIZE,
                   .height = SPR_SIZE,
               },
           .src =
               (Rectangle){
-                  .x = (int)(current_tile % map->tiles_per_row * SPR_SIZE),
-                  .y = (int)(current_tile / map->tiles_per_row * SPR_SIZE),
+                  .x = (float)(current_tile % (int)map->tiles_per_row * SPR_SIZE),
+                  .y = (float)(current_tile / (int)map->tiles_per_row * SPR_SIZE),
                   .width = SPR_SIZE,
                   .height = SPR_SIZE,
 

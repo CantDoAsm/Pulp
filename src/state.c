@@ -17,7 +17,6 @@ static void gameplay_state(Player *p, Map *map, Camera2D *camera,
         apply_collision_x(p, map->tiles[i].dest);
     }
     apply_velocity_y(p, dt);
-    // apply_collision_y(&p, tile);
     for (size_t i = 0; i < (map->width * map->height) * map->layer_count; ++i) {
       if (map->tiles[i].layer != LR_COINS)
         apply_collision_y(p, map->tiles[i].dest);
@@ -38,7 +37,7 @@ void run_state(state_t state) {
   Player p = INIT_PLAYER;
   FILE *fp = fopen(ASSET("maps/foo.map"), "r");
   Map *map = load_map_from_file(fp);
-  Camera2D camera = {.rotation = 0, .zoom = 2};
+  Camera2D camera = {.rotation = 0, .zoom = 4};
   Texture2D sprite_sheet = LoadTexture(ASSET("sprites/main_sheet.png"));
   switch (state) {
   case ST_MAIN_MENU:

@@ -19,7 +19,7 @@ void apply_gravity(Player *p, float dt) { p->vel.y += 500 * dt; }
 void apply_velocity_x(Player *p, float dt) { p->dest_rec.x += p->vel.x * dt; }
 void apply_velocity_y(Player *p, float dt) { p->dest_rec.y += p->vel.y * dt; }
 void draw_player(Player p) {
-  p.src_rec.width = p.src_rec.width * p.direction;
+  p.src_rec.width = p.src_rec.width * (float)p.direction;
   DrawTexturePro(p.texture, p.src_rec, p.dest_rec, (Vector2){0, 0}, 0, WHITE);
 }
 void apply_collision_x(Player *p, Rectangle rec) {
