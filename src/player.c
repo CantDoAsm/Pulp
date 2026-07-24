@@ -26,8 +26,8 @@ void apply_collision_x(Player *p, Rectangle rec) {
   if (CheckCollisionRecs(p->dest_rec, rec)) {
     if (p->vel.x > 0) {
       p->dest_rec.x = rec.x - p->dest_rec.width;
-    } else if (p->vel.x > 0) {
-      p->dest_rec.x = rec.x - rec.width;
+    } else if (p->vel.x < 0) {
+      p->dest_rec.x = rec.x + rec.width;
     }
     p->vel.x = 0;
   }
