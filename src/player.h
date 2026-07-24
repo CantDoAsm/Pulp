@@ -1,5 +1,13 @@
 #ifndef PLAYER_H
 #define PLAYER_H
+#include "asset.h"
+#define INIT_PLAYER                                                            \
+  (Player){.dest_rec = {100, -100, 16, 16},                                    \
+           .src_rec = {0, 0, 16, 16},                                          \
+           .vel = {0, 0},                                                      \
+           .spd = {200, 200},                                                  \
+           .direction = 1,                                                     \
+           .texture = LoadTexture(ASSET("sprites/player.png"))};
 #include <raylib.h>
 typedef struct {
   Rectangle dest_rec;
