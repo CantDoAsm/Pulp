@@ -22,7 +22,7 @@ void draw_player(Player p) {
   p.src_rec.width = p.src_rec.width * p.direction;
   DrawTexturePro(p.texture, p.src_rec, p.dest_rec, (Vector2){0, 0}, 0, WHITE);
 }
-void apply_colision_x(Player *p, Rectangle rec) {
+void apply_collision_x(Player *p, Rectangle rec) {
   if (CheckCollisionRecs(p->dest_rec, rec)) {
     if (p->vel.x > 0) {
       p->dest_rec.x = rec.x - p->dest_rec.width;

@@ -1,0 +1,27 @@
+#ifndef TILE_H
+#define TILE_H
+#include <raylib.h>
+#include <stdio.h>
+#define SPR_SIZE 16
+#define MAG_NUM "RAWMAP"
+typedef enum { LR_GRASS, LR_DIRT, LR_COINS } layer_t;
+
+typedef struct {
+  Rectangle dest;
+  Rectangle src;
+  layer_t layer;
+} Tile;
+
+typedef struct {
+  size_t width;
+  size_t height;
+  size_t layer_count;
+  size_t tiles_per_row;
+  Tile *tiles;
+  int ver;
+} Map;
+
+Map *load_map_from_file(FILE *in_file);
+void free_map(Map *map);
+void draw_all_tiles(Map *map, Texture2D texture);
+#endif

@@ -15,6 +15,6 @@ void apply_gravity(Player *p, float dt);
 void apply_velocity_x(Player *p, float dt);
 void apply_velocity_y(Player *p, float dt);
 void draw_player(Player p);
-void apply_colision_x(Player *p, Rectangle rec);
+void apply_collision_x(Player *p, Rectangle rec);
 void apply_collision_y(Player *p, Rectangle rec);
 #endif
