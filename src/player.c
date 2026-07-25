@@ -1,4 +1,5 @@
 #include "player.h"
+#include <math.h>
 #include <raylib.h>
 
 void move_player(Player *p) {
@@ -12,15 +13,29 @@ void move_player(Player *p) {
     p->vel.x += p->spd.x;
   }
   if (IsKeyPressed(KEY_SPACE)) {
-    p->vel.y = -p->spd.y;
+    if (p->jumps > 0) {
+      p->vel.y = -p->spd.y;
+      p->jumps--;
+    }
   }
 }
 void apply_gravity(Player *p, float dt) { p->vel.y += 500 * dt; }
 void apply_velocity_x(Player *p, float dt) { p->dest_rec.x += p->vel.x * dt; }
 void apply_velocity_y(Player *p, float dt) { p->dest_rec.y += p->vel.y * dt; }
 void draw_player(Player p) {
-  p.src_rec.width = p.src_rec.width * (float)p.direction;
-  DrawTexturePro(p.texture, p.src_rec, p.dest_rec, (Vector2){0, 0}, 0, WHITE);
+  Rectangle src_rec = p.src_rec;
+  Texture2D active_texture = p.texture;
+
+  if (fabsf(p.vel.x) > 0.01f) {
+    active_texture = p.walk_texture;
+  }
+
+  if (p.direction < 0) {
+    src_rec.x += src_rec.width;
+    src_rec.width = -src_rec.width;
+  }
+
+  DrawTexturePro(active_texture, src_rec, p.dest_rec, (Vector2){0, 0}, 0, WHITE);
 }
 void apply_collision_x(Player *p, Rectangle rec) {
   if (CheckCollisionRecs(p->dest_rec, rec)) {
@@ -36,22 +51,37 @@ void apply_collision_y(Player *p, Rectangle rec) {
   if (CheckCollisionRecs(p->dest_rec, rec)) {
     if (p->vel.y > 0) {
       p->dest_rec.y = rec.y - p->dest_rec.height;
+      p->jumps = 1;
     } else if (p->vel.y < 0) {
       p->dest_rec.y = rec.y + rec.height;
     }
     p->vel.y = 0;
   }
 }
-/*
+void draw_player_pro(Player *p, float dt) {
+  const int frame_width = 16;
+  const int frame_height = 16;
+  const int max_frames = (fabsf(p->vel.x) > 0.01f)
+                             ? (p->walk_texture.width / frame_width)
+                             : (p->texture.width / frame_width);
 
-def apply_collision_y(p: Player, tile) -> None:
-    if check_collision_recs(
-        p.rect, Rectangle(tile.rect[0], tile.rect[1], tile.rect[2],
-tile.rect[3])
-    ):
-        if p.vel[1] > 0:
-            p.y = tile.rect[1] - p.h
-        elif p.vel[1] < 0:
-            p.y = tile.rect[1] + tile.rect[3]
-        p.vel[1] = 0
- */
+  if (max_frames <= 1) {
+    p->src_rec = (Rectangle){0.0f, 0.0f, (float)frame_width, (float)frame_height};
+    return;
+  }
+
+  if (fabsf(p->vel.x) > 0.01f) {
+    p->animation_timer += dt;
+    if (p->animation_timer >= p->animation_speed) {
+      p->animation_timer = 0.0f;
+      p->frame_index = (p->frame_index + 1) % max_frames;
+    }
+  } else {
+    p->frame_index = 0;
+    p->animation_timer = 0.0f;
+  }
+
+  p->src_rec = (Rectangle){(float)(p->frame_index * frame_width), 0.0f,
+                           (float)frame_width, (float)frame_height};
+}
+

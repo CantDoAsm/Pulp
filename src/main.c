@@ -1,5 +1,3 @@
-// TODO: Add a game state
-// TODO: Add a main menu
 #include "state.h"
 #include <raylib.h>
 int main(void) {
@@ -10,5 +8,6 @@ int main(void) {
 
   run_game();
   CloseWindow();
+
   return 0;
 }

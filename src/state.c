@@ -36,6 +36,8 @@ static void gameplay_state(Player *p, Map *map, Camera2D *camera,
   }
   update_camera(camera, p->dest_rec, dt);
 
+  draw_player_pro(p, dt);
+
   BeginDrawing();
   ClearBackground(SKYBLUE);
   BeginMode2D(*camera);
@@ -75,6 +77,14 @@ void run_game(void) {
   }
   fclose(fp);
   free_map(map);
-  UnloadTexture(sprite_sheet);
-  UnloadTexture(p.texture);
+
+  if (sprite_sheet.id != 0) {
+    UnloadTexture(sprite_sheet);
+  }
+  if (p.texture.id != 0) {
+    UnloadTexture(p.texture);
+  }
+  if (p.walk_texture.id != 0) {
+    UnloadTexture(p.walk_texture);
+  }
 }
