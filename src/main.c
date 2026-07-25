@@ -8,12 +8,7 @@ int main(void) {
   MaximizeWindow();
   SetTargetFPS(60);
 
-  while (!WindowShouldClose()) {
-    if (IsKeyDown(KEY_F10)) {
-      ToggleBorderlessWindowed();
-    }
-    run_state(ST_GAMEPLAY);
-  }
+  run_game();
   CloseWindow();
   return 0;
 }

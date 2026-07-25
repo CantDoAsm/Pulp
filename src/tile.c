@@ -59,8 +59,10 @@ Map *load_map_from_file(FILE *in_file) {
               },
           .src =
               (Rectangle){
-                  .x = (float)(current_tile % (int)map->tiles_per_row * SPR_SIZE),
-                  .y = (float)(current_tile / (int)map->tiles_per_row * SPR_SIZE),
+                  .x = (float)(current_tile % (int)map->tiles_per_row
+                  * SPR_SIZE),
+                  .y = (float)(current_tile / (int)map->tiles_per_row
+                  * SPR_SIZE),
                   .width = SPR_SIZE,
                   .height = SPR_SIZE,
 

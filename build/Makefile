@@ -15,7 +15,7 @@ OBJS = $(notdir $(SRCS:.c=.o))
 
 all: $(TARGET)
 
-# Link all object files into the final executable
+# Link all object files into the final executable.
 $(TARGET): $(OBJS)
 	$(CC) $^ $(LDFLAGS) -o $@
 
