@@ -40,6 +40,8 @@ static void gameplay_state(Player *p, Map *map, Camera2D *camera,
 
   BeginDrawing();
   ClearBackground(SKYBLUE);
+  size_t coin_instances = count_layer_instances(LR_COINS, map);
+  DrawText(TextFormat("%d", coin_instances),0,0,32,BLACK);
   BeginMode2D(*camera);
   draw_all_tiles(map, texture);
   draw_player(*p);
@@ -57,8 +59,7 @@ void run_game(void) {
           (MenuItem){.text = "START", .color = WHITE, .action = start_action},
           (MenuItem){.text = "EXIT", .color = WHITE, .action = exit_action}}};
   Player p = INIT_PLAYER;
-  FILE *fp = fopen(ASSET("maps/foo.map"), "r");
-  Map *map = load_map_from_file(fp);
+  Map *map = load_map_from_file(ASSET("maps/foo.map"));
   Camera2D camera = {.rotation = 0, .zoom = 4};
   Texture2D sprite_sheet = LoadTexture(ASSET("sprites/main_sheet.png"));
 
@@ -75,7 +76,6 @@ void run_game(void) {
       return;
     }
   }
-  fclose(fp);
   free_map(map);
 
   if (sprite_sheet.id != 0) {

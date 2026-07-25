@@ -21,7 +21,8 @@ typedef struct {
   int ver;
 } Map;
 
-Map *load_map_from_file(FILE *in_file);
+Map *load_map_from_file(const char *path);
 void free_map(Map *map);
 void draw_all_tiles(Map *map, Texture2D texture);
+size_t count_layer_instances(layer_t layer, Map *m);
 #endif

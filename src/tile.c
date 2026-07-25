@@ -9,12 +9,16 @@
     free(map);                                                                 \
     return NULL;                                                               \
   } while (0)
-Map *load_map_from_file(FILE *in_file) {
+Map *load_map_from_file(const char *path) {
   // Initalise
   Map *map = calloc(1, sizeof(Map));
   if (!map) {
     fprintf(stderr, "%s:%d: calloc failed\n", __FILE__, __LINE__);
     return NULL;
+  }
+  FILE *in_file = fopen(path, "r");
+  if(!in_file){
+    READ_FAILURE;
   }
   char magic_number[16] = {0};
   // Read magic number, version and metadata
@@ -70,7 +74,17 @@ Map *load_map_from_file(FILE *in_file) {
           .layer = i};
     }
   }
+  fclose(in_file);
   return map;
+}
+size_t count_layer_instances(layer_t layer, Map *m){
+  size_t instances = 0;
+  for(size_t i = 0; i < (m->width * m->height) * m->layer_count; ++i){
+    if(m->tiles[i].layer == layer){
+      instances++;
+    }
+  }
+  return instances;
 }
 inline void free_map(Map *map) {
   free(map->tiles);
