@@ -23,6 +23,7 @@ static void gameplay_state(Player *p, Map *map, Camera2D *camera,
                            Texture2D texture) {
   float dt = GetFrameTime();
   move_player(p);
+  apply_dash(p);
   apply_gravity(p, dt);
   apply_velocity_x(p, dt);
   for (size_t i = 0; i < (map->width * map->height) * map->layer_count; ++i) {
@@ -41,7 +42,7 @@ static void gameplay_state(Player *p, Map *map, Camera2D *camera,
   BeginDrawing();
   ClearBackground(SKYBLUE);
   size_t coin_instances = count_layer_instances(LR_COINS, map);
-  DrawText(TextFormat("%d", coin_instances),0,0,32,BLACK);
+  DrawText(TextFormat("%d", coin_instances), 0, 0, 32, BLACK);
   BeginMode2D(*camera);
   draw_all_tiles(map, texture);
   draw_player(*p);
@@ -89,5 +90,8 @@ void run_game(void) {
   }
   if (p.jump_texture.id != 0) {
     UnloadTexture(p.jump_texture);
+  }
+  if (p.dash_texture.id != 0) {
+    UnloadTexture(p.dash_texture);
   }
 }

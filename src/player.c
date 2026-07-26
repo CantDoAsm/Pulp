@@ -25,9 +25,11 @@ void apply_velocity_y(Player *p, float dt) { p->dest_rec.y += p->vel.y * dt; }
 void draw_player(Player p) {
   Rectangle src_rec = p.src_rec;
   Texture2D active_texture = p.texture;
-  bool jumping = fabsf(p.vel.x) <= 0.01f && fabsf(p.vel.y) > 0.01f;
+  bool jumping = fabsf(p.vel.y) > 0.01f;
 
-  if (jumping) {
+  if (p.is_dashing) {
+    active_texture = p.dash_texture;
+  } else if (jumping) {
     active_texture = p.jump_texture;
   } else if (fabsf(p.vel.x) > 0.01f) {
     active_texture = p.walk_texture;
@@ -37,7 +39,6 @@ void draw_player(Player p) {
     src_rec.x += src_rec.width;
     src_rec.width = -src_rec.width;
   }
-
   DrawTexturePro(active_texture, src_rec, p.dest_rec, (Vector2){0, 0}, 0,
                  WHITE);
 }
@@ -65,9 +66,12 @@ void apply_collision_y(Player *p, Rectangle rec) {
 void draw_player_pro(Player *p, float dt) {
   const int frame_width = 16;
   const int frame_height = 16;
-  bool jumping = fabsf(p->vel.x) <= 0.01f && fabsf(p->vel.y) > 0.01f;
+  bool jumping = fabsf(p->vel.y) > 0.01f;
 
-  if (jumping) {
+  if (p->is_dashing) {
+    p->frame_index = 0;
+    p->animation_timer = 0.0f;
+  } else if (jumping) {
     p->animation_timer = 0.0f;
     p->frame_index = (p->vel.y > 0.0f) ? 1 : 0;
   } else if (fabsf(p->vel.x) > 0.01f) {
@@ -81,7 +85,33 @@ void draw_player_pro(Player *p, float dt) {
     p->frame_index = 0;
     p->animation_timer = 0.0f;
   }
-
   p->src_rec = (Rectangle){(float)(p->frame_index * frame_width), 0.0f,
                            (float)frame_width, (float)frame_height};
+}
+
+void apply_dash(Player *p) {
+  bool can_dash = (p->cooldown <= 0);
+  if (p->cooldown > 0)
+    p->cooldown -= GetFrameTime();
+  else if (p->cooldown < 0)
+    p->cooldown = 0;
+
+  bool dash_key = (IsGamepadButtonPressed(0, GAMEPAD_BUTTON_RIGHT_FACE_LEFT) ||
+                   IsKeyPressed(KEY_LEFT_SHIFT));
+
+  if (dash_key && !p->is_dashing && can_dash) {
+    p->is_dashing = true;
+    p->dash_time = PLAYER_DASH_TIME;
+    p->cooldown = PLAYER_DASH_COOLDOWN;
+  }
+
+  if (p->is_dashing) {
+    p->vel.x = (float)p->direction * PLAYER_DASH_SPEED;
+    p->vel.y = 0;
+    p->dash_time -= GetFrameTime();
+    if (p->dash_time <= 0.0f) {
+      p->is_dashing = false;
+      p->vel.x = 0.0f;
+    }
+  }
 }
