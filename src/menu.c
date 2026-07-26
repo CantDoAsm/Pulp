@@ -3,10 +3,14 @@
 #include <raylib.h>
 #include <stddef.h>
 void update_menu(Menu *m, state_t *current_state) {
-  if (IsKeyPressed(KEY_S) || IsKeyPressed(KEY_DOWN)) {
+  int gamepad_next=(GetGamepadAxisMovement(0,GAMEPAD_AXIS_LEFT_Y)
+   >= 0.5f||IsGamepadButtonPressed(0,GAMEPAD_BUTTON_LEFT_FACE_DOWN));
+  int gamepad_enter = IsGamepadButtonDown(0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN);
+  if (IsKeyPressed(KEY_S) || IsKeyPressed(KEY_DOWN) || gamepad_next) {
     m->index = (m->index + 1) % m->item_count;
   }
-  if (IsKeyPressed(KEY_ENTER)) {
+  
+  if (IsKeyPressed(KEY_ENTER) || gamepad_enter) {
     m->items[m->index].action(current_state);
   }
 }

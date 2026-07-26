@@ -4,24 +4,31 @@
 
 void move_player(Player *p) {
   p->vel.x = 0;
-  if (IsKeyDown(KEY_A)) {
+  int gamepad_left = (GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X) 
+    <= -0.5f || IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_LEFT)
+  ) ? 1 : 0;
+  int gamepad_right = (GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X) 
+    >= 0.5f || IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_RIGHT)
+  ) ? 1 : 0;
+  if (IsKeyDown(KEY_A) || gamepad_left) {
     p->direction = -1;
     p->vel.x += -p->spd.x;
   }
-  if (IsKeyDown(KEY_D)) {
+  if (IsKeyDown(KEY_D) || gamepad_right) {
     p->direction = 1;
     p->vel.x += p->spd.x;
   }
-  if (IsKeyPressed(KEY_SPACE)) {
+  if (IsKeyPressed(KEY_SPACE) || IsGamepadButtonPressed
+    (0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN)) {
     if (p->jumps > 0) {
       p->vel.y = -p->spd.y;
       p->jumps--;
     }
   }
 }
-void apply_gravity(Player *p, float dt) { p->vel.y += 500 * dt; }
-void apply_velocity_x(Player *p, float dt) { p->dest_rec.x += p->vel.x * dt; }
-void apply_velocity_y(Player *p, float dt) { p->dest_rec.y += p->vel.y * dt; }
+inline void apply_gravity(Player *p, float dt) { p->vel.y += 500 * dt; }
+inline void apply_velocity_x(Player *p, float dt) { p->dest_rec.x += p->vel.x * dt; }
+inline void apply_velocity_y(Player *p, float dt) { p->dest_rec.y += p->vel.y * dt; }
 void draw_player(Player p) {
   Rectangle src_rec = p.src_rec;
   Texture2D active_texture = p.texture;
@@ -96,7 +103,7 @@ void apply_dash(Player *p) {
   else if (p->cooldown < 0)
     p->cooldown = 0;
 
-  bool dash_key = (IsGamepadButtonPressed(0, GAMEPAD_BUTTON_RIGHT_FACE_LEFT) ||
+  bool dash_key = (IsGamepadButtonPressed(0, GAMEPAD_BUTTON_RIGHT_FACE_RIGHT) ||
                    IsKeyPressed(KEY_LEFT_SHIFT));
 
   if (dash_key && !p->is_dashing && can_dash) {
