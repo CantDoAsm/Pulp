@@ -87,4 +87,7 @@ void run_game(void) {
   if (p.walk_texture.id != 0) {
     UnloadTexture(p.walk_texture);
   }
+  if (p.jump_texture.id != 0) {
+    UnloadTexture(p.jump_texture);
+  }
 }

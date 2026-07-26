@@ -8,12 +8,13 @@
            .vel = {0, 0},                                                      \
            .spd = {200, 200},                                                  \
            .direction = 1,                                                     \
-           .jumps = 1,                                                         \
+           .jumps = 2,                                                         \
            .frame_index = 0,                                                   \
            .animation_timer = 0.0f,                                            \
            .animation_speed = 0.12f,                                           \
-           .texture = LoadTexture(ASSET("sprites/player.png")),               \
-           .walk_texture = LoadTexture(ASSET("sprites/player_walk.png"))};
+           .texture = LoadTexture(ASSET("sprites/player.png")),                \
+           .walk_texture = LoadTexture(ASSET("sprites/player_walk.png")),      \
+           .jump_texture = LoadTexture(ASSET("sprites/player_jump.png"))};
 #include <raylib.h>
 typedef struct {
   Rectangle dest_rec;
@@ -27,6 +28,7 @@ typedef struct {
   float animation_speed;
   Texture2D texture;
   Texture2D walk_texture;
+  Texture2D jump_texture;
 } Player;
 
 void move_player(Player *p);

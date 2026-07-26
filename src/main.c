@@ -3,7 +3,7 @@
 int main(void) {
   SetConfigFlags(FLAG_WINDOW_RESIZABLE);
   InitWindow(1067, 600, "const char *title");
-  MaximizeWindow();
+  SetWindowState(FLAG_WINDOW_MAXIMIZED);
   SetTargetFPS(60);
 
   run_game();

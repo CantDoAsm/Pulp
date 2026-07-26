@@ -25,8 +25,11 @@ void apply_velocity_y(Player *p, float dt) { p->dest_rec.y += p->vel.y * dt; }
 void draw_player(Player p) {
   Rectangle src_rec = p.src_rec;
   Texture2D active_texture = p.texture;
+  bool jumping = fabsf(p.vel.x) <= 0.01f && fabsf(p.vel.y) > 0.01f;
 
-  if (fabsf(p.vel.x) > 0.01f) {
+  if (jumping) {
+    active_texture = p.jump_texture;
+  } else if (fabsf(p.vel.x) > 0.01f) {
     active_texture = p.walk_texture;
   }
 
@@ -35,7 +38,8 @@ void draw_player(Player p) {
     src_rec.width = -src_rec.width;
   }
 
-  DrawTexturePro(active_texture, src_rec, p.dest_rec, (Vector2){0, 0}, 0, WHITE);
+  DrawTexturePro(active_texture, src_rec, p.dest_rec, (Vector2){0, 0}, 0,
+                 WHITE);
 }
 void apply_collision_x(Player *p, Rectangle rec) {
   if (CheckCollisionRecs(p->dest_rec, rec)) {
@@ -51,7 +55,7 @@ void apply_collision_y(Player *p, Rectangle rec) {
   if (CheckCollisionRecs(p->dest_rec, rec)) {
     if (p->vel.y > 0) {
       p->dest_rec.y = rec.y - p->dest_rec.height;
-      p->jumps = 1;
+      p->jumps = 2;
     } else if (p->vel.y < 0) {
       p->dest_rec.y = rec.y + rec.height;
     }
@@ -61,20 +65,17 @@ void apply_collision_y(Player *p, Rectangle rec) {
 void draw_player_pro(Player *p, float dt) {
   const int frame_width = 16;
   const int frame_height = 16;
-  const int max_frames = (fabsf(p->vel.x) > 0.01f)
-                             ? (p->walk_texture.width / frame_width)
-                             : (p->texture.width / frame_width);
+  bool jumping = fabsf(p->vel.x) <= 0.01f && fabsf(p->vel.y) > 0.01f;
 
-  if (max_frames <= 1) {
-    p->src_rec = (Rectangle){0.0f, 0.0f, (float)frame_width, (float)frame_height};
-    return;
-  }
-
-  if (fabsf(p->vel.x) > 0.01f) {
+  if (jumping) {
+    p->animation_timer = 0.0f;
+    p->frame_index = (p->vel.y > 0.0f) ? 1 : 0;
+  } else if (fabsf(p->vel.x) > 0.01f) {
+    const int walk_frames = p->walk_texture.width / frame_width;
     p->animation_timer += dt;
     if (p->animation_timer >= p->animation_speed) {
       p->animation_timer = 0.0f;
-      p->frame_index = (p->frame_index + 1) % max_frames;
+      p->frame_index = (p->frame_index + 1) % walk_frames;
     }
   } else {
     p->frame_index = 0;
@@ -84,4 +85,3 @@ void draw_player_pro(Player *p, float dt) {
   p->src_rec = (Rectangle){(float)(p->frame_index * frame_width), 0.0f,
                            (float)frame_width, (float)frame_height};
 }
-
