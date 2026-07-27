@@ -3,6 +3,7 @@
 #define MAX_MENU_ITEMS 16
 #include "state.h"
 #include <raylib.h>
+#include <stdbool.h>
 typedef struct {
   const char *text;
   Color color;
@@ -16,4 +17,5 @@ typedef struct {
 } Menu;
 void update_menu(Menu *m, state_t *current_state);
 void draw_menu(Menu m, const char *title);
+
 #endif

@@ -20,7 +20,6 @@ typedef struct {
   Tile *tiles;
   int ver;
 } Map;
-
 Map *load_map_from_file(const char *path);
 void free_map(Map *map);
 void draw_all_tiles(Map *map, Texture2D texture);

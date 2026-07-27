@@ -2,6 +2,7 @@
 #include "state.h"
 #include <raylib.h>
 #include <stddef.h>
+#include <string.h>
 void update_menu(Menu *m, state_t *current_state) {
   int gamepad_next=(GetGamepadAxisMovement(0,GAMEPAD_AXIS_LEFT_Y)
    >= 0.5f||IsGamepadButtonPressed(0,GAMEPAD_BUTTON_LEFT_FACE_DOWN));
@@ -9,7 +10,6 @@ void update_menu(Menu *m, state_t *current_state) {
   if (IsKeyPressed(KEY_S) || IsKeyPressed(KEY_DOWN) || gamepad_next) {
     m->index = (m->index + 1) % m->item_count;
   }
-  
   if (IsKeyPressed(KEY_ENTER) || gamepad_enter) {
     m->items[m->index].action(current_state);
   }
