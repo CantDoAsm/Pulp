@@ -7,16 +7,23 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
-#define update_pause_menu(m, is_paused)\
-  do { int gamepad_next=(GetGamepadAxisMovement(0,GAMEPAD_AXIS_LEFT_Y)\
-   >= 0.5f||IsGamepadButtonPressed(0,GAMEPAD_BUTTON_LEFT_FACE_DOWN));\
-  int gamepad_enter = IsGamepadButtonDown(0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN);\
-  if (IsKeyPressed(KEY_S) || IsKeyPressed(KEY_DOWN) || gamepad_next) {\
-    m->index = (m->index + 1) % m->item_count;\
-  }\
-  if (IsKeyPressed(KEY_ENTER) || gamepad_enter) {\
-    if(m->index == 0)*is_paused = false; else exit(0);\
-  } } while (0)
+#define update_pause_menu(m, is_paused)                                        \
+  do {                                                                         \
+    int gamepad_next =                                                         \
+        (GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_Y) >= 0.5f ||             \
+         IsGamepadButtonPressed(0, GAMEPAD_BUTTON_LEFT_FACE_DOWN));            \
+    int gamepad_enter =                                                        \
+        IsGamepadButtonDown(0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN);                \
+    if (IsKeyPressed(KEY_S) || IsKeyPressed(KEY_DOWN) || gamepad_next) {       \
+      m->index = (m->index + 1) % m->item_count;                               \
+    }                                                                          \
+    if (IsKeyPressed(KEY_ENTER) || gamepad_enter) {                            \
+      if (m->index == 0)                                                       \
+        *is_paused = false;                                                    \
+      else                                                                     \
+        exit(0);                                                               \
+    }                                                                          \
+  } while (0)
 
 static inline void start_action(state_t *current_state) {
   *current_state = ST_GAMEPLAY;
@@ -34,14 +41,18 @@ static void main_menu_state(state_t *current_state, Menu *main_menu) {
   EndDrawing();
 }
 static void gameplay_state(Player *p, Map *map, Camera2D *camera,
-                           Texture2D texture, Menu *pause_menu, bool *is_paused) {
+                           Texture2D texture, Menu *pause_menu,
+                           bool *is_paused) {
   float dt = GetFrameTime();
+  int key_pause = (IsKeyPressed(KEY_ESCAPE) ||
+                   IsGamepadButtonPressed(0, GAMEPAD_BUTTON_MIDDLE_RIGHT));
+  if (key_pause) {
+    *is_paused = !(*is_paused);
+  }
   if (*is_paused) {
-    update_pause_menu(pause_menu,is_paused);
+    update_pause_menu(pause_menu, is_paused);
+
   } else {
-    if (IsKeyPressed(KEY_ESCAPE)) {
-      *is_paused = true;
-    }
     move_player(p);
     apply_dash(p);
     apply_gravity(p, dt);
@@ -63,17 +74,15 @@ static void gameplay_state(Player *p, Map *map, Camera2D *camera,
   BeginDrawing();
   if (*is_paused) {
     draw_menu(*pause_menu, "PAUSED");
-    EndDrawing();
-  } else {
-    ClearBackground(SKYBLUE);
-    size_t coin_instances = count_layer_instances(LR_COINS, map);
-    DrawText(TextFormat("%d", coin_instances), 0, 0, 32, BLACK);
-    BeginMode2D(*camera);
-    draw_all_tiles(map, texture);
-    draw_player(*p);
-    EndMode2D();
-    EndDrawing();
   }
+  ClearBackground(SKYBLUE);
+  size_t coin_instances = count_layer_instances(LR_COINS, map);
+  DrawText(TextFormat("%d", coin_instances), 0, 0, 32, BLACK);
+  BeginMode2D(*camera);
+  draw_all_tiles(map, texture);
+  draw_player(*p);
+  EndMode2D();
+  EndDrawing();
 }
 
 void run_game(void) {

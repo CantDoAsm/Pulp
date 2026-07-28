@@ -1,15 +1,17 @@
 #include "player.h"
 #include <math.h>
 #include <raylib.h>
-
+static int player_jumps = 1;
 void move_player(Player *p) {
   p->vel.x = 0;
-  int gamepad_left = (GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X) 
-    <= -0.5f || IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_LEFT)
-  ) ? 1 : 0;
-  int gamepad_right = (GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X) 
-    >= 0.5f || IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_RIGHT)
-  ) ? 1 : 0;
+  int gamepad_left = (GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X) <= -0.5f ||
+                      IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_LEFT))
+                         ? 1
+                         : 0;
+  int gamepad_right = (GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X) >= 0.5f ||
+                       IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_RIGHT))
+                          ? 1
+                          : 0;
   if (IsKeyDown(KEY_A) || gamepad_left) {
     p->direction = -1;
     p->vel.x += -p->spd.x;
@@ -18,8 +20,8 @@ void move_player(Player *p) {
     p->direction = 1;
     p->vel.x += p->spd.x;
   }
-  if (IsKeyPressed(KEY_SPACE) || IsGamepadButtonPressed
-    (0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN)) {
+  if (IsKeyPressed(KEY_SPACE) ||
+      IsGamepadButtonPressed(0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN)) {
     if (p->jumps > 0) {
       p->vel.y = -p->spd.y;
       p->jumps--;
@@ -27,8 +29,12 @@ void move_player(Player *p) {
   }
 }
 inline void apply_gravity(Player *p, float dt) { p->vel.y += 500 * dt; }
-inline void apply_velocity_x(Player *p, float dt) { p->dest_rec.x += p->vel.x * dt; }
-inline void apply_velocity_y(Player *p, float dt) { p->dest_rec.y += p->vel.y * dt; }
+inline void apply_velocity_x(Player *p, float dt) {
+  p->dest_rec.x += p->vel.x * dt;
+}
+inline void apply_velocity_y(Player *p, float dt) {
+  p->dest_rec.y += p->vel.y * dt;
+}
 void draw_player(Player p) {
   Rectangle src_rec = p.src_rec;
   Texture2D active_texture = p.texture;
@@ -63,7 +69,7 @@ void apply_collision_y(Player *p, Rectangle rec) {
   if (CheckCollisionRecs(p->dest_rec, rec)) {
     if (p->vel.y > 0) {
       p->dest_rec.y = rec.y - p->dest_rec.height;
-      p->jumps = 2;
+      p->jumps = player_jumps;
     } else if (p->vel.y < 0) {
       p->dest_rec.y = rec.y + rec.height;
     }
