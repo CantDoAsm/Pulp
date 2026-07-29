@@ -1,6 +1,5 @@
 #include "state.h"
 #include <raylib.h>
-// TODO: Add level system
 int main(void) {
   SetTraceLogLevel(LOG_NONE);
   SetConfigFlags(FLAG_WINDOW_RESIZABLE);

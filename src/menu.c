@@ -22,9 +22,9 @@ void draw_menu(Menu m, const char *title) {
            (GetScreenHeight() / 6) - m.font_size, 80, RAYWHITE);
   for (int i = 0; i < m.item_count; ++i) {
     if (m.index == i) {
-      color = WHITE;
+      color = BLUE;
     } else if (m.index != i) {
-      color = DARKGRAY;
+      color = DARKBLUE;
     }
     DrawText(m.items[i].text, screen_centre_x,
              screen_centre_y + (i * m.font_size), m.font_size, color);

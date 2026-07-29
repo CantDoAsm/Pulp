@@ -1,5 +1,6 @@
 #include "state.h"
 #include "camera.h"
+#include "level.h"
 #include "menu.h"
 #include "player.h"
 #include "tile.h"
@@ -20,11 +21,10 @@
     if (IsKeyPressed(KEY_ENTER) || gamepad_enter) {                            \
       if (m->index == 0)                                                       \
         *is_paused = false;                                                    \
-      else                                                                     \
+      else if (m->index == 1)                                                  \
         exit(0);                                                               \
     }                                                                          \
   } while (0)
-
 static inline void start_action(state_t *current_state) {
   *current_state = ST_GAMEPLAY;
 }
@@ -41,9 +41,14 @@ static void main_menu_state(state_t *current_state, Menu *main_menu) {
   EndDrawing();
 }
 static void gameplay_state(Player *p, Map *map, Camera2D *camera,
-                           Texture2D texture, Menu *pause_menu,
-                           bool *is_paused) {
+                           Texture2D texture, Menu *pause_menu, bool *is_paused,
+                           int *current_level, Level *levels) {
+
   float dt = GetFrameTime();
+
+  static float alpha = 0.0f;
+  static Gameplay_State state = GS_NORMAL;
+
   int key_pause = (IsKeyPressed(KEY_ESCAPE) ||
                    IsGamepadButtonPressed(0, GAMEPAD_BUTTON_MIDDLE_RIGHT));
   if (key_pause) {
@@ -53,22 +58,45 @@ static void gameplay_state(Player *p, Map *map, Camera2D *camera,
     update_pause_menu(pause_menu, is_paused);
 
   } else {
-    move_player(p);
-    apply_dash(p);
-    apply_gravity(p, dt);
-    apply_velocity_x(p, dt);
-    for (size_t i = 0; i < (map->width * map->height) * map->layer_count; ++i) {
-      if (map->tiles[i].layer == LR_TILES)
-        apply_collision_x(p, map->tiles[i].dest);
-    }
-    apply_velocity_y(p, dt);
-    for (size_t i = 0; i < (map->width * map->height) * map->layer_count; ++i) {
-      if (map->tiles[i].layer == LR_TILES)
-        apply_collision_y(p, map->tiles[i].dest);
-    }
-    update_camera(camera, p->dest_rec, dt);
+    switch (state) {
+    case GS_FADE_IN:
+      fade_in(&alpha, dt, &state);
+      break;
+    case GS_FADE_OUT:
+      fade_out(&alpha, dt, &state);
+      break;
+    case GS_LOAD_LEVEL:
+      next_level(current_level, &map, levels, &state, p);
+      break;
+    case GS_NORMAL:
+      move_player(p);
+      apply_dash(p);
+      apply_gravity(p, dt);
+      apply_velocity_x(p, dt);
+      for (size_t i = 0; i < (map->width * map->height) * map->layer_count;
+           ++i) {
+        if (map->tiles[i].layer == LR_FLAG) {
+          if (CheckCollisionRecs(p->dest_rec, map->tiles[i].dest)) {
+            state = GS_FADE_OUT;
+          }
+        }
+        if (map->tiles[i].layer == LR_TILES)
+          apply_collision_x(p, map->tiles[i].dest);
+      }
+      apply_velocity_y(p, dt);
+      for (size_t i = 0; i < (map->width * map->height) * map->layer_count;
+           ++i) {
+        if (map->tiles[i].layer == LR_TILES)
+          apply_collision_y(p, map->tiles[i].dest);
+      }
+      update_camera(camera, p->dest_rec, dt);
 
-    draw_player_pro(p, dt);
+      draw_player_pro(p, dt);
+      break;
+    default:
+      fprintf(stderr, "Unknown game state value '%d'", state);
+      return;
+    }
   }
 
   BeginDrawing();
@@ -82,12 +110,23 @@ static void gameplay_state(Player *p, Map *map, Camera2D *camera,
   draw_all_tiles(map, texture);
   draw_player(*p);
   EndMode2D();
+
+  DrawRectangleRec(
+      (Rectangle){0, 0, (float)GetScreenWidth(), (float)GetScreenHeight()},
+      (Color){0, 0, 0, (unsigned char)alpha});
+
   EndDrawing();
 }
 
 void run_game(void) {
   state_t game_state = ST_MAIN_MENU;
+  int current_level = 0; // levels are zero-indexed
+  Player p = INIT_PLAYER;
   bool is_paused = false;
+  Map *map = load_map_from_file(ASSET("maps/foo.map"));
+  Camera2D camera = {.rotation = 0, .zoom = 4};
+  Texture2D sprite_sheet = LoadTexture(ASSET("sprites/main_sheet.png"));
+
   Menu main_menu = (Menu){
       .font_size = 32,
       .index = 0,
@@ -95,7 +134,6 @@ void run_game(void) {
       .items = {
           (MenuItem){.text = "START", .color = WHITE, .action = start_action},
           (MenuItem){.text = "EXIT", .color = WHITE, .action = exit_action}}};
-  Player p = INIT_PLAYER;
   Menu pause_menu = (Menu){
       .font_size = 32,
       .index = 0,
@@ -104,17 +142,20 @@ void run_game(void) {
           (MenuItem){
               .text = "CONTINUE", .color = WHITE, .action = start_action},
           (MenuItem){.text = "EXIT", .color = WHITE, .action = exit_action}}};
-  Map *map = load_map_from_file(ASSET("maps/foo.map"));
-  Camera2D camera = {.rotation = 0, .zoom = 4};
-  Texture2D sprite_sheet = LoadTexture(ASSET("sprites/main_sheet.png"));
-
+  Level levels[] = {
+      (Level){.starting_pos = (Vector2){30, -30},
+              .path = ASSET("maps/foo.map")},
+      (Level){.starting_pos = (Vector2){90, -30},
+              .path = ASSET("maps/two.map")},
+  };
   while (!WindowShouldClose()) {
     switch (game_state) {
     case ST_MAIN_MENU:
       main_menu_state(&game_state, &main_menu);
       break;
     case ST_GAMEPLAY:
-      gameplay_state(&p, map, &camera, sprite_sheet, &pause_menu, &is_paused);
+      gameplay_state(&p, map, &camera, sprite_sheet, &pause_menu, &is_paused,
+                     &current_level, levels);
       break;
     default:
       fprintf(stderr, "Invalid game state '%d' ", game_state);

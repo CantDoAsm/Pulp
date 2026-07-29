@@ -4,7 +4,7 @@
 #include <stdio.h>
 #define SPR_SIZE 16
 #define MAG_NUM "RAWMAP"
-typedef enum {LR_TILES, LR_COINS} layer_t;
+typedef enum { LR_TILES, LR_COINS, LR_FLAG } layer_t;
 
 typedef struct {
   Rectangle dest;
