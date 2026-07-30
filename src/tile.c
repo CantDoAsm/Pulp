@@ -36,7 +36,7 @@ Map *load_map_from_file(const char *path) {
   }
   // Load tiles
   size_t tile_count = (map->width * map->height) * map->layer_count;
-  map->tiles = malloc(tile_count * sizeof(Tile));
+  map->tiles = calloc(tile_count, sizeof(Tile));
   if (!map->tiles) {
     fprintf(stderr, "%s:%d: allocation failure", __FILE__, __LINE__);
     free(map);
@@ -50,7 +50,7 @@ Map *load_map_from_file(const char *path) {
         READ_FAILURE;
       }
       if (current_tile == TILE_EMPTY) {
-        map->tiles[i * map->width * map->height + j].layer = -1;
+        map->tiles[i * map->width * map->height + j].layer = LR_EMPTY;
         continue;
       }
       map->tiles[i * map->width * map->height + j] = (Tile){
@@ -93,7 +93,7 @@ inline void free_map(Map *map) {
 void draw_all_tiles(Map *map, Texture2D texture) {
   for (size_t i = 0; i < (map->width * map->height) * map->layer_count; ++i) {
     Tile current_tile = map->tiles[i];
-    DrawTexturePro(texture, current_tile.src, current_tile.dest,
+    if (current_tile.layer != LR_EMPTY)DrawTexturePro(texture, current_tile.src, current_tile.dest,
                    (Vector2){0, 0}, 0, WHITE);
   }
 }

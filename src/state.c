@@ -40,7 +40,7 @@ static void main_menu_state(state_t *current_state, Menu *main_menu) {
   draw_menu(*main_menu, "GAME");
   EndDrawing();
 }
-static void gameplay_state(Player *p, Map *map, Camera2D *camera,
+static void gameplay_state(Player *p, Map **map, Camera2D *camera,
                            Texture2D texture, Menu *pause_menu, bool *is_paused,
                            int *current_level, Level *levels) {
 
@@ -66,28 +66,28 @@ static void gameplay_state(Player *p, Map *map, Camera2D *camera,
       fade_out(&alpha, dt, &state);
       break;
     case GS_LOAD_LEVEL:
-      next_level(current_level, &map, levels, &state, p);
+      next_level(current_level, map, levels, &state, p);
       break;
     case GS_NORMAL:
       move_player(p);
       apply_dash(p);
       apply_gravity(p, dt);
       apply_velocity_x(p, dt);
-      for (size_t i = 0; i < (map->width * map->height) * map->layer_count;
+      for (size_t i = 0; i < ((*map)->width * (*map)->height) * (*map)->layer_count;
            ++i) {
-        if (map->tiles[i].layer == LR_FLAG) {
-          if (CheckCollisionRecs(p->dest_rec, map->tiles[i].dest)) {
+        if ((*map)->tiles[i].layer == LR_FLAG) {
+          if (CheckCollisionRecs(p->dest_rec, (*map)->tiles[i].dest)) {
             state = GS_FADE_OUT;
           }
         }
-        if (map->tiles[i].layer == LR_TILES)
-          apply_collision_x(p, map->tiles[i].dest);
+        if ((*map)->tiles[i].layer == LR_TILES)
+          apply_collision_x(p, (*map)->tiles[i].dest);
       }
       apply_velocity_y(p, dt);
-      for (size_t i = 0; i < (map->width * map->height) * map->layer_count;
+      for (size_t i = 0; i < ((*map)->width * (*map)->height) * (*map)->layer_count;
            ++i) {
-        if (map->tiles[i].layer == LR_TILES)
-          apply_collision_y(p, map->tiles[i].dest);
+        if ((*map)->tiles[i].layer == LR_TILES)
+          apply_collision_y(p, (*map)->tiles[i].dest);
       }
       update_camera(camera, p->dest_rec, dt);
 
@@ -104,10 +104,10 @@ static void gameplay_state(Player *p, Map *map, Camera2D *camera,
     draw_menu(*pause_menu, "PAUSED");
   }
   ClearBackground(SKYBLUE);
-  size_t coin_instances = count_layer_instances(LR_COINS, map);
+  size_t coin_instances = count_layer_instances(LR_COINS, (*map));
   DrawText(TextFormat("%d", coin_instances), 0, 0, 32, BLACK);
   BeginMode2D(*camera);
-  draw_all_tiles(map, texture);
+  draw_all_tiles((*map), texture);
   draw_player(*p);
   EndMode2D();
 
@@ -154,7 +154,7 @@ void run_game(void) {
       main_menu_state(&game_state, &main_menu);
       break;
     case ST_GAMEPLAY:
-      gameplay_state(&p, map, &camera, sprite_sheet, &pause_menu, &is_paused,
+      gameplay_state(&p, &map, &camera, sprite_sheet, &pause_menu, &is_paused,
                      &current_level, levels);
       break;
     default:
