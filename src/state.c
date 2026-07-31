@@ -3,15 +3,8 @@
 #include "camera.h"
 #include "level.h"
 #include "menu.h"
-#include "player.h"
-#include "tile.h"
-#include <raylib.h>
-#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
-// TODO: refactor the code to take Game struct as argument and break down the
-// gameplay_state function
-
 static void draw_game(Game *game, float alpha) {
 
   BeginDrawing();
@@ -61,12 +54,9 @@ static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
   draw_player_pro(&game->p, dt);
 }
 static void gameplay_state(Game *game) {
-
   float dt = GetFrameTime();
-
   static float alpha = 0.0f;
   static Gameplay_State state = GS_NORMAL;
-
   int key_pause = (IsKeyPressed(KEY_ESCAPE) ||
                    IsGamepadButtonPressed(0, GAMEPAD_BUTTON_MIDDLE_RIGHT));
   if (key_pause) {
@@ -145,20 +135,9 @@ void run_game(void) {
     }
   }
   free_map(game.map);
-
-  if (game.sprite_sheet.id != 0) {
-    UnloadTexture(game.sprite_sheet);
-  }
-  if (game.p.texture.id != 0) {
-    UnloadTexture(game.p.texture);
-  }
-  if (game.p.walk_texture.id != 0) {
-    UnloadTexture(game.p.walk_texture);
-  }
-  if (game.p.jump_texture.id != 0) {
-    UnloadTexture(game.p.jump_texture);
-  }
-  if (game.p.dash_texture.id != 0) {
-    UnloadTexture(game.p.dash_texture);
-  }
+  UnloadTexture(game.sprite_sheet);
+  UnloadTexture(game.p.texture);
+  UnloadTexture(game.p.walk_texture);
+  UnloadTexture(game.p.jump_texture);
+  UnloadTexture(game.p.dash_texture);
 }

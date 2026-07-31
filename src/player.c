@@ -28,11 +28,11 @@ void move_player(Player *p) {
     }
   }
 }
-inline void apply_gravity(Player *p, float dt) { p->vel.y += 500 * dt; }
-inline void apply_velocity_x(Player *p, float dt) {
+void apply_gravity(Player *p, float dt) { p->vel.y += 500 * dt; }
+void apply_velocity_x(Player *p, float dt) {
   p->dest_rec.x += p->vel.x * dt;
 }
-inline void apply_velocity_y(Player *p, float dt) {
+void apply_velocity_y(Player *p, float dt) {
   p->dest_rec.y += p->vel.y * dt;
 }
 void draw_player(Player p) {
