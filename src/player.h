@@ -13,8 +13,6 @@
     .dash_time = 0.0f, .is_dashing = false,                                    \
     .texture = LoadTexture(ASSET("sprites/player.png")),                       \
     .walk_texture = LoadTexture(ASSET("sprites/player_walk.png")),             \
-    .walk_up_texture = LoadTexture(ASSET("sprites/player_walk_up.png")),       \
-    .walk_down_texture = LoadTexture(ASSET("sprites/player_walk_down.png")),   \
     .jump_texture = LoadTexture(ASSET("sprites/player_jump.png")),             \
     .dash_texture = LoadTexture(ASSET("sprites/player_dash.png"))              \
   }
@@ -34,8 +32,6 @@ typedef struct {
   bool is_dashing;
   Texture2D texture;
   Texture2D walk_texture;
-  Texture2D walk_up_texture;
-  Texture2D walk_down_texture;
   Texture2D jump_texture;
   Texture2D dash_texture;
 } Player;

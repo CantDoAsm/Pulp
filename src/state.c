@@ -3,13 +3,78 @@
 #include "camera.h"
 #include "level.h"
 #include "menu.h"
+#include "tile.h"
+#include <raylib.h>
 #include <stdio.h>
 #include <stdlib.h>
+typedef struct {
+  Player p;
+  bool is_paused;
+  Map *map;
+  int current_level;
+  Level *levels;
+  Gameplay_State gs;
+  state_t state;
+  Menu main_menu;
+  Menu pause_menu;
+  Camera2D camera;
+  Texture2D sprite_sheet;
+} Game;
+bool init_game(Game *game) {
+  Level *levels = malloc(sizeof(Level) * 2);
+  if (!levels) {
+    fprintf(stderr, "couldn't allocate levels!\n");
+    return false;
+  }
+  levels[0] = (Level){.starting_pos = (Vector2){30, -30},
+                      .path = ASSET("maps/foo.map")};
+  levels[1] = (Level){.starting_pos = (Vector2){90, -30},
+                      .path = ASSET("maps/two.map")};
+  *game =
+      (Game){.current_level = 0,
+             .state = ST_MAIN_MENU,
+             .gs = GS_NORMAL,
+             .is_paused = false,
+
+             .main_menu = (Menu){.font_size = 32,
+                                 .index = 0,
+                                 .item_count = 2,
+                                 .items = {(MenuItem){.text = "START",
+                                                      .color = WHITE,
+                                                      .action = start_action},
+                                           (MenuItem){.text = "EXIT",
+                                                      .color = WHITE,
+                                                      .action = exit_action}}},
+             .pause_menu = (Menu){.font_size = 32,
+                                  .index = 0,
+                                  .item_count = 2,
+                                  .items = {(MenuItem){.text = "CONTINUE",
+                                                       .color = WHITE,
+                                                       .action = start_action},
+                                            (MenuItem){.text = "EXIT",
+                                                       .color = WHITE,
+                                                       .action = exit_action}}},
+             .levels = levels,
+             .sprite_sheet = LoadTexture(ASSET("sprites/main_sheet.png")),
+             .camera = (Camera2D){.rotation = 0, .zoom = 4},
+             .p = INIT_PLAYER,
+             .map = load_map_from_file(ASSET("maps/foo.map"))};
+  return true;
+}
+void free_game(Game *game) {
+  free_map(game->map);
+  free(game->levels);
+  UnloadTexture(game->sprite_sheet);
+  UnloadTexture(game->p.texture);
+  UnloadTexture(game->p.dash_texture);
+  UnloadTexture(game->p.jump_texture);
+  UnloadTexture(game->p.walk_texture);
+}
 static void draw_game(Game *game, float alpha) {
 
   BeginDrawing();
   if (game->is_paused) {
-    draw_menu(*game->pause_menu, "PAUSED");
+    draw_menu(game->pause_menu, "PAUSED");
   }
   ClearBackground(SKYBLUE);
   size_t coin_instances = count_layer_instances(LR_COINS, game->map);
@@ -56,32 +121,31 @@ static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
 static void gameplay_state(Game *game) {
   float dt = GetFrameTime();
   static float alpha = 0.0f;
-  static Gameplay_State state = GS_NORMAL;
   int key_pause = (IsKeyPressed(KEY_ESCAPE) ||
                    IsGamepadButtonPressed(0, GAMEPAD_BUTTON_MIDDLE_RIGHT));
   if (key_pause) {
     game->is_paused = !game->is_paused;
   }
   if (game->is_paused) {
-    update_pause_menu(game->pause_menu, &game->is_paused);
+    update_pause_menu(&game->pause_menu, &game->is_paused);
 
   } else {
-    switch (state) {
+    switch (game->gs) {
     case GS_FADE_IN:
-      fade_in(&alpha, dt, &state);
+      fade_in(&alpha, dt, &game->gs);
       break;
     case GS_FADE_OUT:
-      fade_out(&alpha, dt, &state);
+      fade_out(&alpha, dt, &game->gs);
       break;
     case GS_LOAD_LEVEL:
-      next_level(&game->current_level, &game->map, game->levels, &state,
+      next_level(&game->current_level, &game->map, game->levels, &game->gs,
                  &game->p);
       break;
     case GS_NORMAL:
-      gameplay_normal(game, dt, &state);
+      gameplay_normal(game, dt, &game->gs);
       break;
     default:
-      fprintf(stderr, "Unknown game state value '%d'", state);
+      fprintf(stderr, "Unknown game state value '%d'", game->gs);
       return;
     }
   }
@@ -89,55 +153,23 @@ static void gameplay_state(Game *game) {
 }
 
 void run_game(void) {
-  Menu main_menu = (Menu){
-      .font_size = 32,
-      .index = 0,
-      .item_count = 2,
-      .items = {
-          (MenuItem){.text = "START", .color = WHITE, .action = start_action},
-          (MenuItem){.text = "EXIT", .color = WHITE, .action = exit_action}}};
-  Menu pause_menu = (Menu){
-      .font_size = 32,
-      .index = 0,
-      .item_count = 2,
-      .items = {
-          (MenuItem){
-              .text = "CONTINUE", .color = WHITE, .action = start_action},
-          (MenuItem){.text = "EXIT", .color = WHITE, .action = exit_action}}};
-  Level levels[] = {
-      (Level){.starting_pos = (Vector2){30, -30},
-              .path = ASSET("maps/foo.map")},
-      (Level){.starting_pos = (Vector2){90, -30},
-              .path = ASSET("maps/two.map")},
-  };
-  Game game = {.current_level = 0,
-               .state = ST_MAIN_MENU,
-               .gs = GS_NORMAL,
-               .is_paused = false,
-               .main_menu = &main_menu,
-               .pause_menu = &pause_menu,
-               .levels = levels,
-               .sprite_sheet = LoadTexture(ASSET("sprites/main_sheet.png")),
-               .camera = (Camera2D){.rotation = 0, .zoom = 4},
-               .p = INIT_PLAYER,
-               .map = load_map_from_file(ASSET("maps/foo.map"))};
+  Game game;
+  if (!init_game(&game)) {
+    fprintf(stderr, "Game initalisation failed\n");
+    return;
+  }
   while (!WindowShouldClose()) {
     switch (game.state) {
     case ST_MAIN_MENU:
-      main_menu_state(&game.state, game.main_menu);
+      main_menu_state(&game.state, &game.main_menu);
       break;
     case ST_GAMEPLAY:
       gameplay_state(&game);
       break;
     default:
       fprintf(stderr, "Invalid game state '%d' ", game.state);
-      return;
+      break;
     }
   }
-  free_map(game.map);
-  UnloadTexture(game.sprite_sheet);
-  UnloadTexture(game.p.texture);
-  UnloadTexture(game.p.walk_texture);
-  UnloadTexture(game.p.jump_texture);
-  UnloadTexture(game.p.dash_texture);
+  free_game(&game);
 }

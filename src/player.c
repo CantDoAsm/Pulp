@@ -29,12 +29,8 @@ void move_player(Player *p) {
   }
 }
 void apply_gravity(Player *p, float dt) { p->vel.y += 500 * dt; }
-void apply_velocity_x(Player *p, float dt) {
-  p->dest_rec.x += p->vel.x * dt;
-}
-void apply_velocity_y(Player *p, float dt) {
-  p->dest_rec.y += p->vel.y * dt;
-}
+void apply_velocity_x(Player *p, float dt) { p->dest_rec.x += p->vel.x * dt; }
+void apply_velocity_y(Player *p, float dt) { p->dest_rec.y += p->vel.y * dt; }
 void draw_player(Player p) {
   Rectangle src_rec = p.src_rec;
   Texture2D active_texture = p.texture;

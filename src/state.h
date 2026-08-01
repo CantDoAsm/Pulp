@@ -17,18 +17,5 @@ typedef enum {
   GS_LOAD_LEVEL,
   GS_FADE_OUT,
 } Gameplay_State;
-typedef struct {
-  Player p;
-  bool is_paused;
-  Map *map;
-  int current_level;
-  Level *levels;
-  Gameplay_State gs;
-  state_t state;
-  Menu *main_menu;
-  Menu *pause_menu;
-  Camera2D camera;
-  Texture2D sprite_sheet;
-} Game;
 void run_game(void);
 #endif
