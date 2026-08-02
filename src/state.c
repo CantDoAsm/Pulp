@@ -71,7 +71,6 @@ void free_game(Game *game) {
   UnloadTexture(game->p.walk_texture);
 }
 static void draw_game(Game *game, float alpha) {
-
   BeginDrawing();
   if (game->is_paused) {
     draw_menu(game->pause_menu, "PAUSED");
@@ -91,7 +90,6 @@ static void draw_game(Game *game, float alpha) {
   EndDrawing();
 }
 static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
-
   move_player(&game->p);
   apply_dash(&game->p);
   apply_gravity(&game->p, dt);
@@ -115,7 +113,6 @@ static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
       apply_collision_y(&game->p, game->map->tiles[i].dest);
   }
   update_camera(&game->camera, game->p.dest_rec, dt);
-
   draw_player_pro(&game->p, dt);
 }
 static void gameplay_state(Game *game) {
