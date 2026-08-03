@@ -58,7 +58,7 @@ void update_menu(Menu *m, MenuItemArg *arg, Save *s) {
       *arg->is_paused = false;
       break;
     default:
-      puts("miau!");
+      puts("don't know what to do");
       break;
     }
   }

@@ -120,14 +120,14 @@ bool load_save_from_file(Save *s, const char *path) {
   Token tokens[MAX_TOKENS] = {0};
 
   for (size_t i = 0; fgets(line_buf, sizeof(line_buf), fp); ++i) {
-    fputs(line_buf, stdout);
-
-    if (!tokenise_line(line_buf, tokens, i))
+    if (!tokenise_line(line_buf, tokens, i)) {
       fclose(fp);
-    return false;
-    if (!parse_line(tokens, s))
+      return false;
+    }
+    if (!parse_line(tokens, s)) {
       fclose(fp);
-    return false;
+      return false;
+    }
 
     memset(tokens, 0, sizeof(Token) * MAX_TOKENS);
   }

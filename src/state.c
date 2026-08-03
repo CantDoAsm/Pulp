@@ -1,6 +1,7 @@
 #include "state.h"
 #include "asset.h"
 #include "camera.h"
+#include "coin.h"
 #include "level.h"
 #include "menu.h"
 #include "save.h"
@@ -14,6 +15,7 @@
 typedef struct {
   Player p;
   bool is_paused;
+  bool save_loaded;
   Map *map;
   int current_level;
   Level *levels;
@@ -38,6 +40,7 @@ bool init_game(Game *game) {
                  .state = ST_MAIN_MENU,
                  .gs = GS_NORMAL,
                  .is_paused = false,
+                 .save_loaded = false,
                  .main_menu = (Menu){.font_size = 32,
                                      .index = 0,
                                      .item_count = 2,
@@ -77,6 +80,22 @@ void free_game(Game *game) {
   UnloadTexture(game->p.jump_texture);
   UnloadTexture(game->p.walk_texture);
 }
+static void apply_saved_state(Game *game, Save *s) {
+  if (s->slot == 0) {
+    return;
+  }
+
+  game->p.coins = s->coins;
+  game->current_level = s->current_level;
+
+  if (game->current_level >= 0 && game->current_level < 2) {
+    free_map(game->map);
+    game->map = load_map_from_file(game->levels[game->current_level].path);
+    game->p.dest_rec.x = game->levels[game->current_level].starting_pos.x;
+    game->p.dest_rec.y = game->levels[game->current_level].starting_pos.y;
+  }
+}
+
 static void draw_game(Game *game, float alpha) {
   BeginDrawing();
   if (game->is_paused) {
@@ -108,6 +127,8 @@ static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
       if (CheckCollisionRecs(game->p.dest_rec, game->map->tiles[i].dest)) {
         *state = GS_FADE_OUT;
       }
+    } else if (game->map->tiles[i].layer == LR_COINS) {
+      apply_coin_player_collision(&game->p, &game->map->tiles[i]);
     }
     if (game->map->tiles[i].layer == LR_TILES)
       apply_collision_x(&game->p, game->map->tiles[i].dest);
@@ -125,6 +146,9 @@ static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
 static void gameplay_state(Game *game, Save *s) {
   float dt = GetFrameTime();
   static float alpha = 0.0f;
+
+  s->coins = game->p.coins;
+  s->current_level = game->current_level;
   int key_pause = (IsKeyPressed(KEY_ESCAPE) ||
                    IsGamepadButtonPressed(0, GAMEPAD_BUTTON_MIDDLE_RIGHT));
   if (key_pause) {
@@ -170,6 +194,10 @@ void run_game(void) {
       main_menu_state(&game.state, &game.main_menu, &s);
       break;
     case ST_GAMEPLAY:
+      if (!game.save_loaded && s.slot != 0) {
+        apply_saved_state(&game, &s);
+        game.save_loaded = true;
+      }
       gameplay_state(&game, &s);
       break;
     default:
