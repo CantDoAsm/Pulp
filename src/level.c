@@ -1,5 +1,6 @@
 #include "level.h"
 #include <raylib.h>
+#include "save.h"
 void fade_out(float *alpha, float dt, Gameplay_State *gs) {
   *alpha += 300.0f * dt;
   if (*alpha >= 255) {
@@ -8,12 +9,13 @@ void fade_out(float *alpha, float dt, Gameplay_State *gs) {
   }
 }
 void next_level(int *current_level, Map **current_map, Level *levels,
-                Gameplay_State *gs, Player *p) {
+                Gameplay_State *gs, Player *p, Save *s) {
   (*current_level)++;
   free_map(*current_map);
   *current_map = load_map_from_file(levels[*current_level].path);
   p->dest_rec.x = levels[*current_level].starting_pos.x;
   p->dest_rec.y = levels[*current_level].starting_pos.y;
+  save_progress(*s);
   *gs = GS_FADE_IN;
 }
 void fade_in(float *alpha, float dt, Gameplay_State *gs) {

@@ -9,8 +9,7 @@
 #include <raylib.h>
 #include <stdio.h>
 #include <stdlib.h>
-// TODO: add choosing the save slot to before showing the main_menu
-// TODO: refactor the menu module to make it have a one function for pause and
+// TODO: make the save remember the current level and load it
 // main menu
 typedef struct {
   Player p;
@@ -54,13 +53,11 @@ bool init_game(Game *game) {
                                                }}},
                  .pause_menu = (Menu){.font_size = 32,
                                       .index = 0,
-                                      .item_count = 3,
+                                      .item_count = 2,
                                       .items = {(MenuItem){.text = "CONTINUE",
                                                            .color = WHITE,
                                                            .type = MI_CONTINUE},
-                                                (MenuItem){.text = "SAVE",
-                                                           .color = WHITE,
-                                                           .type = MI_SAVE},
+
                                                 (MenuItem){.text = "EXIT",
                                                            .color = WHITE,
                                                            .type = MI_EXIT}}},
@@ -168,7 +165,7 @@ static void gameplay_state(Game *game, Save *s) {
       break;
     case GS_LOAD_LEVEL:
       next_level(&game->current_level, &game->map, game->levels, &game->gs,
-                 &game->p);
+                 &game->p, s);
       break;
     case GS_NORMAL:
       gameplay_normal(game, dt, &game->gs);

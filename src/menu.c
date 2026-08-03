@@ -49,14 +49,6 @@ void update_menu(Menu *m, MenuItemArg *arg, Save *s) {
       load_save_from_file(s, "saves/slot_three.sav");
       s->slot = 3;
       break;
-    case MI_SAVE:
-      if (s != NULL) {
-        if (!save_progress(*s)) {
-          exit(1);
-        }
-      }
-      *arg->is_paused = false;
-      break;
     default:
       puts("don't know what to do");
       break;

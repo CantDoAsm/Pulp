@@ -9,7 +9,6 @@ typedef enum {
   MI_START,
   MI_EXIT,
   MI_CONTINUE,
-  MI_SAVE,
   MI_SLOT_ONE,
   MI_SLOT_TWO,
   MI_SLOT_THREE,
