@@ -10,7 +10,7 @@
     .dest_rec = {20, 100, 16, 16}, .src_rec = {0, 0, 16, 16}, .vel = {0, 0},   \
     .spd = {200, 200}, .direction = 1, .jumps = 2, .frame_index = 0,           \
     .animation_timer = 0.0f, .animation_speed = 0.12f, .cooldown = 0.0f,       \
-    .dash_time = 0.0f, .is_dashing = false,                                    \
+    .dash_time = 0.0f, .is_dashing = false, .coins = 0,                        \
     .texture = LoadTexture(ASSET("sprites/player.png")),                       \
     .walk_texture = LoadTexture(ASSET("sprites/player_walk.png")),             \
     .jump_texture = LoadTexture(ASSET("sprites/player_jump.png")),             \
@@ -25,6 +25,7 @@ typedef struct {
   int direction;
   int jumps;
   int frame_index;
+  int coins;
   float animation_timer;
   float animation_speed;
   float cooldown;

@@ -1,7 +1,7 @@
 # Compiler and flags
 CC = gcc
 CRELEASEFLAGS= -O3 -s -Wall -Wextra -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fPIE -pie -Wl,-z,relro,-z,now   
-CDBFLAGS = -Wall -Wextra -Wshadow -Wconversion -Wstrict-prototypes -Wundef -pedantic -Og -ggdb3
+CDBFLAGS = -Wall -Wextra -Wshadow -Wconversion -Wstrict-prototypes -Wundef -Og -ggdb3
 #CFLAGS += $(CDBFLAGS)
 CFLAGS += $(CDBFLAGS)
 LDFLAGS = -lraylib -lm

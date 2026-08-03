@@ -84,7 +84,13 @@ void draw_player_pro(Player *p, float dt) {
     p->animation_timer = 0.0f;
     p->frame_index = (p->vel.y > 0.0f) ? 1 : 0;
   } else if (fabsf(p->vel.x) > 0.01f) {
-    const int walk_frames = p->walk_texture.width / frame_width;
+    int walk_frames = 1;
+    if (p->walk_texture.width > 0) {
+      walk_frames = p->walk_texture.width / frame_width;
+    }
+    if (walk_frames <= 0) {
+      walk_frames = 1;
+    }
     p->animation_timer += dt;
     if (p->animation_timer >= p->animation_speed) {
       p->animation_timer = 0.0f;

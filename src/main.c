@@ -1,6 +1,12 @@
 #include "state.h"
 #include <raylib.h>
 int main(void) {
+  if (!FileExists("assets")) {
+    if (FileExists("../assets")) {
+      ChangeDirectory("..");
+    }
+  }
+
   SetTraceLogLevel(LOG_NONE);
   SetConfigFlags(FLAG_WINDOW_RESIZABLE);
   InitWindow(1067, 600, "const char *title");

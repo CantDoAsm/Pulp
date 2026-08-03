@@ -3,10 +3,14 @@
 #include "camera.h"
 #include "level.h"
 #include "menu.h"
+#include "save.h"
 #include "tile.h"
 #include <raylib.h>
 #include <stdio.h>
 #include <stdlib.h>
+// TODO: add choosing the save slot to before showing the main_menu
+// TODO: refactor the menu module to make it have a one function for pause and
+// main menu
 typedef struct {
   Player p;
   bool is_paused;
@@ -30,35 +34,38 @@ bool init_game(Game *game) {
                       .path = ASSET("maps/foo.map")};
   levels[1] = (Level){.starting_pos = (Vector2){90, -30},
                       .path = ASSET("maps/two.map")};
-  *game =
-      (Game){.current_level = 0,
-             .state = ST_MAIN_MENU,
-             .gs = GS_NORMAL,
-             .is_paused = false,
-
-             .main_menu = (Menu){.font_size = 32,
-                                 .index = 0,
-                                 .item_count = 2,
-                                 .items = {(MenuItem){.text = "START",
-                                                      .color = WHITE,
-                                                      .action = start_action},
-                                           (MenuItem){.text = "EXIT",
-                                                      .color = WHITE,
-                                                      .action = exit_action}}},
-             .pause_menu = (Menu){.font_size = 32,
-                                  .index = 0,
-                                  .item_count = 2,
-                                  .items = {(MenuItem){.text = "CONTINUE",
-                                                       .color = WHITE,
-                                                       .action = start_action},
-                                            (MenuItem){.text = "EXIT",
-                                                       .color = WHITE,
-                                                       .action = exit_action}}},
-             .levels = levels,
-             .sprite_sheet = LoadTexture(ASSET("sprites/main_sheet.png")),
-             .camera = (Camera2D){.rotation = 0, .zoom = 4},
-             .p = INIT_PLAYER,
-             .map = load_map_from_file(ASSET("maps/foo.map"))};
+  *game = (Game){.current_level = 0,
+                 .state = ST_MAIN_MENU,
+                 .gs = GS_NORMAL,
+                 .is_paused = false,
+                 .main_menu = (Menu){.font_size = 32,
+                                     .index = 0,
+                                     .item_count = 2,
+                                     .items = {(MenuItem){.text = "START",
+                                                          .color = WHITE,
+                                                          .type = MI_START},
+                                               (MenuItem){
+                                                   .text = "EXIT",
+                                                   .color = WHITE,
+                                                   .type = MI_EXIT,
+                                               }}},
+                 .pause_menu = (Menu){.font_size = 32,
+                                      .index = 0,
+                                      .item_count = 3,
+                                      .items = {(MenuItem){.text = "CONTINUE",
+                                                           .color = WHITE,
+                                                           .type = MI_CONTINUE},
+                                                (MenuItem){.text = "SAVE",
+                                                           .color = WHITE,
+                                                           .type = MI_SAVE},
+                                                (MenuItem){.text = "EXIT",
+                                                           .color = WHITE,
+                                                           .type = MI_EXIT}}},
+                 .levels = levels,
+                 .sprite_sheet = LoadTexture(ASSET("sprites/main_sheet.png")),
+                 .camera = (Camera2D){.rotation = 0, .zoom = 4},
+                 .p = INIT_PLAYER,
+                 .map = load_map_from_file(ASSET("maps/foo.map"))};
   return true;
 }
 void free_game(Game *game) {
@@ -115,7 +122,7 @@ static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
   update_camera(&game->camera, game->p.dest_rec, dt);
   draw_player_pro(&game->p, dt);
 }
-static void gameplay_state(Game *game) {
+static void gameplay_state(Game *game, Save *s) {
   float dt = GetFrameTime();
   static float alpha = 0.0f;
   int key_pause = (IsKeyPressed(KEY_ESCAPE) ||
@@ -124,7 +131,8 @@ static void gameplay_state(Game *game) {
     game->is_paused = !game->is_paused;
   }
   if (game->is_paused) {
-    update_pause_menu(&game->pause_menu, &game->is_paused);
+    MenuItemArg arg = {.is_paused = &game->is_paused};
+    update_menu(&game->pause_menu, &arg, s);
 
   } else {
     switch (game->gs) {
@@ -155,13 +163,14 @@ void run_game(void) {
     fprintf(stderr, "Game initalisation failed\n");
     return;
   }
+  Save s = {0};
   while (!WindowShouldClose()) {
     switch (game.state) {
     case ST_MAIN_MENU:
-      main_menu_state(&game.state, &game.main_menu);
+      main_menu_state(&game.state, &game.main_menu, &s);
       break;
     case ST_GAMEPLAY:
-      gameplay_state(&game);
+      gameplay_state(&game, &s);
       break;
     default:
       fprintf(stderr, "Invalid game state '%d' ", game.state);
