@@ -7,16 +7,16 @@
 Menu save_menu = {
     .font_size = 32,
     .index = 0,
-    .item_count = 3,
+    .item_count = 4,
     .items = {
         (MenuItem){.text = "SLOT ONE", .color = WHITE, .type = MI_SLOT_ONE},
         (MenuItem){.text = "SLOT TWO", .color = WHITE, .type = MI_SLOT_TWO},
         (MenuItem){.text = "SLOT THREE", .color = WHITE, .type = MI_SLOT_THREE},
-    }};
+        (MenuItem){.text = "EXIT", .color = WHITE, .type = MI_EXIT}}};
 void update_menu(Menu *m, MenuItemArg *arg, Save *s) {
   int gamepad_next = (GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_Y) >= 0.5f ||
                       IsGamepadButtonPressed(0, GAMEPAD_BUTTON_LEFT_FACE_DOWN));
-  int gamepad_enter = IsGamepadButtonDown(0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN);
+  int gamepad_enter = IsGamepadButtonPressed(0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN);
   int gamepad_prev = (GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_Y) <= -0.5f ||
                       IsGamepadButtonPressed(0, GAMEPAD_BUTTON_LEFT_FACE_UP));
   if (IsKeyPressed(KEY_S) || IsKeyPressed(KEY_DOWN) || gamepad_next) {

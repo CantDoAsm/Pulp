@@ -58,6 +58,15 @@ void move_player(Player *p, float dt) {
     p->coyote_timer = p->coyote_time;
     p->jump_buffer_timer = p->jump_buffer_time;
   }
+  if (wants_jump && p->can_wall_jump && p->jumps <= 0 && !p->on_ground) {
+    if (p->left_col) {
+      p->vel.x = p->spd.x;
+      p->vel.y = -p->spd.y;
+    } else if (p->right_col) {
+      p->vel.x = -p->spd.x;
+      p->vel.y = -p->spd.y;
+    }
+  }
 
   int jump_released =
       IsKeyReleased(KEY_SPACE) ||
@@ -93,8 +102,10 @@ void apply_collision_x(Player *p, Rectangle rec) {
   if (CheckCollisionRecs(p->dest_rec, rec)) {
     if (p->vel.x > 0) {
       p->dest_rec.x = rec.x - p->dest_rec.width;
+      p->right_col = 1;
     } else if (p->vel.x < 0) {
       p->dest_rec.x = rec.x + rec.width;
+      p->left_col = 1;
     }
     p->vel.x = 0;
   }
@@ -106,6 +117,7 @@ void apply_collision_y(Player *p, Rectangle rec) {
       p->dest_rec.y = rec.y - p->dest_rec.height;
       p->jumps = player_jumps;
       p->on_ground = 1; // landed on top of something
+      p->can_wall_jump = 1;
     } else if (p->vel.y < 0) {
       p->dest_rec.y = rec.y + rec.height;
     }

@@ -116,6 +116,8 @@ static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
   apply_dash(&game->p);
   apply_gravity(&game->p, dt);
   apply_velocity_x(&game->p, dt);
+  game->p.left_col = 0;
+  game->p.right_col = 0;
   for (size_t i = 0;
        i < (game->map->width * game->map->height) * game->map->layer_count;
        ++i) {
@@ -129,7 +131,9 @@ static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
     if (game->map->tiles[i].layer == LR_TILES)
       apply_collision_x(&game->p, game->map->tiles[i].dest);
   }
+  game->p.can_wall_jump = game->p.left_col || game->p.right_col;
   apply_velocity_y(&game->p, dt);
+  game->p.on_ground = 0;
   for (size_t i = 0;
        i < (game->map->width * game->map->height) * game->map->layer_count;
        ++i) {

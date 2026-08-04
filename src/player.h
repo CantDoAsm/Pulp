@@ -9,14 +9,14 @@
 
 #define INIT_PLAYER                                                            \
   (Player) {                                                                   \
-    .dest_rec = {20, 100, 16, 16}, .src_rec = {0, 0, 16, 16}, .vel = {0, 0},   \
+    .dest_rec = {20, 20, 13, 13}, .src_rec = {0, 0, 16, 16}, .vel = {0, 0},    \
     .spd = {150.0f, 438.17f}, .direction = 1, .jumps = 2, .frame_index = 0,    \
-    .animation_timer = 0.0f, .animation_speed = 0.12f, .cooldown = 0.0f,       \
-    .dash_time = 0.0f, .is_dashing = false, .coins = 0, .coyote_time = 0.1f,   \
-    .jump_buffer_time = 0.1f, .low_jump_mult = 0.5f,                           \
-    .jump_buffer_timer = 0.1f, .ground_accel = 900.0f,                         \
-    .ground_decel = 1200.0f, .air_accel = 600.0f, .air_decel = 300.0f,         \
-    .on_ground = 0, .coyote_timer = 0.0f,                                      \
+    .can_wall_jump = 1, .animation_timer = 0.0f, .animation_speed = 0.12f,     \
+    .cooldown = 0.0f, .dash_time = 0.0f, .is_dashing = false, .coins = 0,      \
+    .coyote_time = 0.1f, .jump_buffer_time = 0.1f, .low_jump_mult = 0.5f,      \
+    .jump_buffer_timer = 0.1f, .ground_accel = 900.0f, .left_col = 0,          \
+    .right_col = 0, .ground_decel = 1200.0f, .air_accel = 600.0f,              \
+    .air_decel = 300.0f, .on_ground = 0, .coyote_timer = 0.0f,                 \
     .texture = LoadTexture(ASSET("sprites/player.png")),                       \
     .walk_texture = LoadTexture(ASSET("sprites/player_walk.png")),             \
     .jump_texture = LoadTexture(ASSET("sprites/player_jump.png")),             \
@@ -31,6 +31,9 @@ typedef struct {
   Vector2 spd;
   int direction;
   int jumps;
+  int can_wall_jump;
+  int left_col;
+  int right_col;
   int frame_index;
   int coins;
   int on_ground;
