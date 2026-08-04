@@ -2,21 +2,28 @@
 #define PLAYER_H
 #include "asset.h"
 #include <stdbool.h>
+#define GRAVITY 2000.0f
 #define PLAYER_DASH_TIME 0.15f
 #define PLAYER_DASH_COOLDOWN 0.5f
 #define PLAYER_DASH_SPEED 400.0f
+
 #define INIT_PLAYER                                                            \
   (Player) {                                                                   \
     .dest_rec = {20, 100, 16, 16}, .src_rec = {0, 0, 16, 16}, .vel = {0, 0},   \
-    .spd = {200, 200}, .direction = 1, .jumps = 2, .frame_index = 0,           \
+    .spd = {150.0f, 438.17f}, .direction = 1, .jumps = 2, .frame_index = 0,    \
     .animation_timer = 0.0f, .animation_speed = 0.12f, .cooldown = 0.0f,       \
-    .dash_time = 0.0f, .is_dashing = false, .coins = 0,                        \
+    .dash_time = 0.0f, .is_dashing = false, .coins = 0, .coyote_time = 0.1f,   \
+    .jump_buffer_time = 0.1f, .low_jump_mult = 0.5f,                           \
+    .jump_buffer_timer = 0.1f, .ground_accel = 900.0f,                         \
+    .ground_decel = 1200.0f, .air_accel = 600.0f, .air_decel = 300.0f,         \
+    .on_ground = 0, .coyote_timer = 0.0f,                                      \
     .texture = LoadTexture(ASSET("sprites/player.png")),                       \
     .walk_texture = LoadTexture(ASSET("sprites/player_walk.png")),             \
     .jump_texture = LoadTexture(ASSET("sprites/player_jump.png")),             \
     .dash_texture = LoadTexture(ASSET("sprites/player_dash.png"))              \
   }
 #include <raylib.h>
+
 typedef struct {
   Rectangle dest_rec;
   Rectangle src_rec;
@@ -26,10 +33,20 @@ typedef struct {
   int jumps;
   int frame_index;
   int coins;
+  int on_ground;
+  float ground_accel;
+  float ground_decel;
+  float air_accel;
+  float air_decel;
   float animation_timer;
   float animation_speed;
   float cooldown;
   float dash_time;
+  float coyote_time;
+  float coyote_timer;
+  float jump_buffer_timer;
+  float jump_buffer_time;
+  float low_jump_mult;
   bool is_dashing;
   Texture2D texture;
   Texture2D walk_texture;
@@ -37,7 +54,7 @@ typedef struct {
   Texture2D dash_texture;
 } Player;
 
-void move_player(Player *p);
+void move_player(Player *p, float dt);
 void apply_gravity(Player *p, float dt);
 void apply_velocity_x(Player *p, float dt);
 void apply_velocity_y(Player *p, float dt);

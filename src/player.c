@@ -2,33 +2,71 @@
 #include <math.h>
 #include <raylib.h>
 static int player_jumps = 1;
-void move_player(Player *p) {
-  p->vel.x = 0;
-  int gamepad_left = (GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X) <= -0.5f ||
-                      IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_LEFT))
-                         ? 1
-                         : 0;
-  int gamepad_right = (GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X) >= 0.5f ||
-                       IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_RIGHT))
-                          ? 1
-                          : 0;
-  if (IsKeyDown(KEY_A) || gamepad_left) {
-    p->direction = -1;
-    p->vel.x += -p->spd.x;
+void update_player_timers(Player *p, float dt) {
+  if (p->on_ground) {
+    p->coyote_timer = 0.0f;
+  } else {
+    p->coyote_timer += dt;
   }
-  if (IsKeyDown(KEY_D) || gamepad_right) {
-    p->direction = 1;
-    p->vel.x += p->spd.x;
-  }
-  if (IsKeyPressed(KEY_SPACE) ||
-      IsGamepadButtonPressed(0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN)) {
-    if (p->jumps > 0) {
-      p->vel.y = -p->spd.y;
-      p->jumps--;
-    }
+
+  int jump_pressed = IsKeyPressed(KEY_SPACE) ||
+                     IsGamepadButtonPressed(0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN);
+
+  if (jump_pressed) {
+    p->jump_buffer_timer = 0.0f;
+  } else {
+    p->jump_buffer_timer += dt;
   }
 }
-void apply_gravity(Player *p, float dt) { p->vel.y += 500 * dt; }
+
+void move_player(Player *p, float dt) {
+  int gamepad_left = (GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X) <= -0.5f ||
+                      IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_LEFT));
+  int gamepad_right = (GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X) >= 0.5f ||
+                       IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_RIGHT));
+  int left = IsKeyDown(KEY_A) || gamepad_left;
+  int right = IsKeyDown(KEY_D) || gamepad_right;
+
+  float accel = p->on_ground ? p->ground_accel : p->air_accel;
+  float decel = p->on_ground ? p->ground_decel : p->air_decel;
+
+  if (left) {
+    p->direction = -1;
+    p->vel.x -= accel * dt;
+    if (p->vel.x < -p->spd.x)
+      p->vel.x = -p->spd.x;
+  } else if (right) {
+    p->direction = 1;
+    p->vel.x += accel * dt;
+    if (p->vel.x > p->spd.x)
+      p->vel.x = p->spd.x;
+  } else {
+    if (p->vel.x > 0)
+      p->vel.x = fmaxf(0, p->vel.x - decel * dt);
+    else if (p->vel.x < 0)
+      p->vel.x = fminf(0, p->vel.x + decel * dt);
+  }
+
+  update_player_timers(p, dt);
+
+  int can_jump = p->on_ground || (p->coyote_timer < p->coyote_time);
+  int wants_jump = p->jump_buffer_timer < p->jump_buffer_time;
+
+  if (wants_jump && can_jump && p->jumps > 0) {
+    p->vel.y = -p->spd.y;
+    p->jumps--;
+    p->coyote_timer = p->coyote_time;
+    p->jump_buffer_timer = p->jump_buffer_time;
+  }
+
+  int jump_released =
+      IsKeyReleased(KEY_SPACE) ||
+      IsGamepadButtonReleased(0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN);
+  if (jump_released && p->vel.y < 0) {
+    p->vel.y *= p->low_jump_mult;
+  }
+}
+void apply_gravity(Player *p, float dt) { p->vel.y += GRAVITY * dt; }
 void apply_velocity_x(Player *p, float dt) { p->dest_rec.x += p->vel.x * dt; }
 void apply_velocity_y(Player *p, float dt) { p->dest_rec.y += p->vel.y * dt; }
 void draw_player(Player p) {
@@ -61,11 +99,13 @@ void apply_collision_x(Player *p, Rectangle rec) {
     p->vel.x = 0;
   }
 }
+
 void apply_collision_y(Player *p, Rectangle rec) {
   if (CheckCollisionRecs(p->dest_rec, rec)) {
     if (p->vel.y > 0) {
       p->dest_rec.y = rec.y - p->dest_rec.height;
       p->jumps = player_jumps;
+      p->on_ground = 1; // landed on top of something
     } else if (p->vel.y < 0) {
       p->dest_rec.y = rec.y + rec.height;
     }

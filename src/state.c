@@ -113,7 +113,6 @@ static void draw_game(Game *game, float alpha) {
   EndDrawing();
 }
 static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
-  move_player(&game->p);
   apply_dash(&game->p);
   apply_gravity(&game->p, dt);
   apply_velocity_x(&game->p, dt);
@@ -139,6 +138,7 @@ static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
   }
   update_camera(&game->camera, game->p.dest_rec, dt);
   draw_player_pro(&game->p, dt);
+  move_player(&game->p, dt);
 }
 static void gameplay_state(Game *game, Save *s) {
   float dt = GetFrameTime();
