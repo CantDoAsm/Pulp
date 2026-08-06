@@ -1,6 +1,7 @@
 #ifndef PLAYER_H
 #define PLAYER_H
 #include "asset.h"
+#include <raylib.h>
 #include <stdbool.h>
 #define GRAVITY 2000.0f
 #define PLAYER_DASH_TIME 0.15f
@@ -20,7 +21,9 @@
     .texture = LoadTexture(ASSET("sprites/player.png")),                       \
     .walk_texture = LoadTexture(ASSET("sprites/player_walk.png")),             \
     .jump_texture = LoadTexture(ASSET("sprites/player_jump.png")),             \
-    .dash_texture = LoadTexture(ASSET("sprites/player_dash.png"))              \
+    .dash_texture = LoadTexture(ASSET("sprites/player_dash.png")),             \
+    .jump_sound = LoadSound(ASSET("audio/jump.wav")),                          \
+    .coin_sound = LoadSound(ASSET("audio/coin.wav")),                          \
   }
 #include <raylib.h>
 
@@ -55,6 +58,8 @@ typedef struct {
   Texture2D walk_texture;
   Texture2D jump_texture;
   Texture2D dash_texture;
+  Sound jump_sound;
+  Sound coin_sound;
 } Player;
 
 void move_player(Player *p, float dt);

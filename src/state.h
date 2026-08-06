@@ -8,7 +8,8 @@ typedef struct Level Level;
 typedef struct Menu Menu;
 typedef enum {
   ST_MAIN_MENU,
-  ST_GAMEPLAY
+  ST_GAMEPLAY,
+  ST_LOSS,
   //
 } state_t;
 typedef enum {

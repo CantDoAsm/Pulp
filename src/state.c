@@ -9,8 +9,7 @@
 #include <raylib.h>
 #include <stdio.h>
 #include <stdlib.h>
-// TODO: make the save remember the current level and load it
-// main menu
+// TODO: add a trigger to st_loss
 typedef struct {
   Player p;
   bool is_paused;
@@ -57,7 +56,6 @@ bool init_game(Game *game) {
                                       .items = {(MenuItem){.text = "CONTINUE",
                                                            .color = WHITE,
                                                            .type = MI_CONTINUE},
-
                                                 (MenuItem){.text = "EXIT",
                                                            .color = WHITE,
                                                            .type = MI_EXIT}}},
@@ -99,8 +97,7 @@ static void draw_game(Game *game, float alpha) {
     draw_menu(game->pause_menu, "PAUSED");
   }
   ClearBackground(SKYBLUE);
-  size_t coin_instances = count_layer_instances(LR_COINS, game->map);
-  DrawText(TextFormat("%d", coin_instances), 0, 0, 32, BLACK);
+  DrawText(TextFormat("%d", game->p.coins), 0, 0, 32, GOLD);
   BeginMode2D(game->camera);
   draw_all_tiles(game->map, game->sprite_sheet);
   draw_player(game->p);
@@ -157,7 +154,8 @@ static void gameplay_state(Game *game, Save *s) {
   }
   if (game->is_paused) {
     MenuItemArg arg = {.is_paused = &game->is_paused};
-    update_menu(&game->pause_menu, &arg, s);
+    update_menu(&game->pause_menu, &arg, s, &game->p,
+                game->levels[game->current_level].starting_pos);
 
   } else {
     switch (game->gs) {
@@ -181,7 +179,14 @@ static void gameplay_state(Game *game, Save *s) {
   }
   draw_game(game, alpha);
 }
-
+static void loss_state(Game *game, Menu *loss_menu, Save *s) {
+  MenuItemArg arg = {.is_paused = &game->is_paused, .state = &game->state};
+  update_menu(loss_menu, &arg, s, &game->p,
+              game->levels[game->current_level].starting_pos);
+  BeginDrawing();
+  draw_menu(*loss_menu, "GAME OVER");
+  EndDrawing();
+}
 void run_game(void) {
   Game game;
   if (!init_game(&game)) {
@@ -189,7 +194,17 @@ void run_game(void) {
     return;
   }
   Save s = {0};
+  Menu loss_menu = {
+      .index = 0,
+      .item_count = 2,
+      .font_size = 64,
+      .items = {
+          (MenuItem){.text = "RESTART", .color = WHITE, .type = MI_RESTART},
+          (MenuItem){.text = "EXIT", .color = WHITE, .type = MI_EXIT}}};
   while (!WindowShouldClose()) {
+    if (IsKeyPressed(KEY_Y)) {
+      game.state = ST_LOSS;
+    }
     switch (game.state) {
     case ST_MAIN_MENU:
       main_menu_state(&game.state, &game.main_menu, &s);
@@ -200,6 +215,9 @@ void run_game(void) {
         game.save_loaded = true;
       }
       gameplay_state(&game, &s);
+      break;
+    case ST_LOSS:
+      loss_state(&game, &loss_menu, &s);
       break;
     default:
       fprintf(stderr, "Invalid game state '%d' ", game.state);

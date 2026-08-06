@@ -1,4 +1,5 @@
 #include "menu.h"
+#include "player.h"
 #include "save.h"
 #include "state.h"
 #include <raylib.h>
@@ -13,7 +14,8 @@ Menu save_menu = {
         (MenuItem){.text = "SLOT TWO", .color = WHITE, .type = MI_SLOT_TWO},
         (MenuItem){.text = "SLOT THREE", .color = WHITE, .type = MI_SLOT_THREE},
         (MenuItem){.text = "EXIT", .color = WHITE, .type = MI_EXIT}}};
-void update_menu(Menu *m, MenuItemArg *arg, Save *s) {
+void update_menu(Menu *m, MenuItemArg *arg, Save *s, Player *p,
+                 Vector2 starting_pos) {
   int gamepad_next = (GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_Y) >= 0.5f ||
                       IsGamepadButtonPressed(0, GAMEPAD_BUTTON_LEFT_FACE_DOWN));
   int gamepad_enter = IsGamepadButtonPressed(0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN);
@@ -48,6 +50,16 @@ void update_menu(Menu *m, MenuItemArg *arg, Save *s) {
     case MI_SLOT_THREE:
       load_save_from_file(s, "saves/slot_three.sav");
       s->slot = 3;
+      break;
+    case MI_RESTART:
+      if (!p) {
+        fprintf(stderr, "Player not provided to restart function!");
+        exit(1);
+      }
+      p->dest_rec.x = starting_pos.x;
+      p->dest_rec.y = starting_pos.y;
+      *arg->state = ST_GAMEPLAY;
+
       break;
     default:
       puts("don't know what to do");
@@ -91,7 +103,7 @@ void main_menu_state(state_t *current_state, Menu *main_menu, Save *s) {
     active_menu = &save_menu;
   }
 
-  update_menu(active_menu, &arg, s);
+  update_menu(active_menu, &arg, s, NULL, (Vector2){0, 0});
   BeginDrawing();
   draw_menu(*active_menu, s->slot == 0 ? "SELECT SAVE" : "GAME");
   EndDrawing();

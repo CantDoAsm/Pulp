@@ -57,14 +57,21 @@ void move_player(Player *p, float dt) {
     p->jumps--;
     p->coyote_timer = p->coyote_time;
     p->jump_buffer_timer = p->jump_buffer_time;
-  }
-  if (wants_jump && p->can_wall_jump && p->jumps <= 0 && !p->on_ground) {
+
+    PlaySound(p->jump_sound);
+  } else if (wants_jump && p->can_wall_jump && p->jumps <= 0 && !p->on_ground) {
     if (p->left_col) {
       p->vel.x = p->spd.x;
       p->vel.y = -p->spd.y;
+      p->can_wall_jump = false;
+      p->jump_buffer_timer = p->jump_buffer_time;
+      PlaySound(p->jump_sound);
     } else if (p->right_col) {
       p->vel.x = -p->spd.x;
       p->vel.y = -p->spd.y;
+      p->can_wall_jump = false;
+      p->jump_buffer_timer = p->jump_buffer_time;
+      PlaySound(p->jump_sound);
     }
   }
 

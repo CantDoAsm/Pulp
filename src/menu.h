@@ -1,6 +1,7 @@
 #ifndef MENU_H
 #define MENU_H
 #define MAX_MENU_ITEMS 16
+#include "player.h"
 #include "save.h"
 #include "state.h"
 #include <raylib.h>
@@ -8,6 +9,7 @@
 typedef enum {
   MI_START,
   MI_EXIT,
+  MI_RESTART,
   MI_CONTINUE,
   MI_SLOT_ONE,
   MI_SLOT_TWO,
@@ -29,7 +31,8 @@ typedef struct Menu {
   int font_size;
   MenuItem items[MAX_MENU_ITEMS];
 } Menu;
-void update_menu(Menu *m, MenuItemArg *arg, Save *s);
+void update_menu(Menu *m, MenuItemArg *arg, Save *s, Player *p,
+                 Vector2 starting_pos);
 void draw_menu(Menu m, const char *title);
 void main_menu_state(state_t *current_state, Menu *main_menu, Save *s);
 void start_action(state_t *current_state);
