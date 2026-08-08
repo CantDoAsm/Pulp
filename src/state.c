@@ -9,7 +9,6 @@
 #include <raylib.h>
 #include <stdio.h>
 #include <stdlib.h>
-// TODO: add a trigger to st_loss
 typedef struct {
   Player p;
   bool is_paused;
@@ -118,16 +117,27 @@ static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
   for (size_t i = 0;
        i < (game->map->width * game->map->height) * game->map->layer_count;
        ++i) {
-    if (game->map->tiles[i].layer == LR_FLAG) {
+    switch (game->map->tiles[i].layer) {
+    case LR_FLAG:
       if (CheckCollisionRecs(game->p.dest_rec, game->map->tiles[i].dest)) {
         *state = GS_FADE_OUT;
       }
-    } else if (game->map->tiles[i].layer == LR_COINS) {
+      break;
+    case LR_COINS:
       apply_coin_player_collision(&game->p, &game->map->tiles[i]);
-    }
-    if (game->map->tiles[i].layer == LR_TILES)
+      break;
+    case LR_TILES:
       apply_collision_x(&game->p, game->map->tiles[i].dest);
+      break;
+    case LR_EMPTY:
+      break;
+    case LR_HAZARDS:
+      if (CheckCollisionRecs(game->p.dest_rec, game->map->tiles[i].dest)) {
+        game->state = ST_LOSS;
+      }
+    }
   }
+
   game->p.can_wall_jump = game->p.left_col || game->p.right_col;
   apply_velocity_y(&game->p, dt);
   game->p.on_ground = 0;
@@ -202,9 +212,6 @@ void run_game(void) {
           (MenuItem){.text = "RESTART", .color = WHITE, .type = MI_RESTART},
           (MenuItem){.text = "EXIT", .color = WHITE, .type = MI_EXIT}}};
   while (!WindowShouldClose()) {
-    if (IsKeyPressed(KEY_Y)) {
-      game.state = ST_LOSS;
-    }
     switch (game.state) {
     case ST_MAIN_MENU:
       main_menu_state(&game.state, &game.main_menu, &s);

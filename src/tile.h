@@ -4,8 +4,15 @@
 #include <stdio.h>
 #define SPR_SIZE 16
 #define MAG_NUM "RAWMAP"
-typedef enum { LR_TILES, LR_COINS, LR_FLAG, LR_EMPTY = -1 } layer_t;
-
+// clang-format off
+typedef enum { 
+  LR_TILES, 
+  LR_COINS, 
+  LR_FLAG, 
+  LR_HAZARDS, 
+  LR_EMPTY = -1,
+} layer_t;
+// clang-format on
 typedef struct {
   Rectangle dest;
   Rectangle src;
