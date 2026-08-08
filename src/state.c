@@ -6,9 +6,15 @@
 #include "menu.h"
 #include "save.h"
 #include "tile.h"
+#include "sign.h"
 #include <raylib.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+typedef uint8_t u8;
+u8 draw_jmp = false;
+u8 draw_wjmp = false;
+
 typedef struct {
   Player p;
   bool is_paused;
@@ -22,6 +28,7 @@ typedef struct {
   Menu pause_menu;
   Camera2D camera;
   Texture2D sprite_sheet;
+  const char *active_sign_text;
 } Game;
 bool init_game(Game *game) {
   Level *levels = malloc(sizeof(Level) * 2);
@@ -30,9 +37,17 @@ bool init_game(Game *game) {
     return false;
   }
   levels[0] = (Level){.starting_pos = (Vector2){30, -30},
-                      .path = ASSET("maps/foo.map")};
-  levels[1] = (Level){.starting_pos = (Vector2){90, -30},
-                      .path = ASSET("maps/two.map")};
+                      .path = ASSET("maps/foo.map"),
+                      .signs = {
+                        (Sign){.type = SI_JMP, .text = "hold space to jump\npress for shorter periods for small jumps"},
+                        (Sign){.type = SI_JMP, .text = "Jump on the wall for extra jumps"}
+                      },
+                    };
+  levels[1] = (Level){.starting_pos = (Vector2){20, -30},
+                      .path = ASSET("maps/two.map"),
+                      .signs = {{0}}
+                    
+                    };
   *game = (Game){.current_level = 0,
                  .state = ST_MAIN_MENU,
                  .gs = GS_NORMAL,
@@ -62,7 +77,9 @@ bool init_game(Game *game) {
                  .sprite_sheet = LoadTexture(ASSET("sprites/main_sheet.png")),
                  .camera = (Camera2D){.rotation = 0, .zoom = 4},
                  .p = INIT_PLAYER,
-                 .map = load_map_from_file(ASSET("maps/foo.map"))};
+                 .map = load_map_from_file(ASSET("maps/foo.map")),
+                 .active_sign_text = NULL
+                };
   return true;
 }
 void free_game(Game *game) {
@@ -100,12 +117,28 @@ static void draw_game(Game *game, float alpha) {
   BeginMode2D(game->camera);
   draw_all_tiles(game->map, game->sprite_sheet);
   draw_player(game->p);
+  if (game->active_sign_text) {
+    const char *message = game->active_sign_text;
+    const int font_size = 5;
+    const int padding = 8;
+    Vector2 text_size = MeasureTextEx(GetFontDefault(), message, font_size, 1.0f);
+    Vector2 box_position = {(float)game->p.dest_rec.x + 8.0f,
+                            (float)game->p.dest_rec.y - 28.0f};
+    Rectangle box_rec = {
+        box_position.x - padding,
+        box_position.y - padding,
+        text_size.x + (float)(padding * 2),
+        text_size.y + (float)(padding * 2)};
+
+    DrawRectangleRec(box_rec, WHITE);
+    DrawRectangleLinesEx(box_rec, 2, BLACK);
+    DrawTextEx(GetFontDefault(), message, box_position, font_size, 1.0f, BLACK);
+  }
   EndMode2D();
 
   DrawRectangleRec(
       (Rectangle){0, 0, (float)GetScreenWidth(), (float)GetScreenHeight()},
-      (Color){0, 0, 0, (unsigned char)alpha});
-
+      (Color){0, 0, 0, (u8)alpha});
   EndDrawing();
 }
 static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
@@ -114,10 +147,11 @@ static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
   apply_velocity_x(&game->p, dt);
   game->p.left_col = 0;
   game->p.right_col = 0;
+  game->active_sign_text = NULL;
   for (size_t i = 0;
        i < (game->map->width * game->map->height) * game->map->layer_count;
        ++i) {
-    switch (game->map->tiles[i].layer) {
+        switch (game->map->tiles[i].layer) {
     case LR_FLAG:
       if (CheckCollisionRecs(game->p.dest_rec, game->map->tiles[i].dest)) {
         *state = GS_FADE_OUT;
@@ -134,6 +168,18 @@ static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
     case LR_HAZARDS:
       if (CheckCollisionRecs(game->p.dest_rec, game->map->tiles[i].dest)) {
         game->state = ST_LOSS;
+      }
+      break;
+    case LR_SIGNS:
+      if (CheckCollisionRecs(game->p.dest_rec, game->map->tiles[i].dest)) {
+        switch (get_instance_index(LR_SIGNS,game->map, i)){
+          case SI_JMP:
+          game->active_sign_text = game->levels->signs[SI_JMP - 1].text;
+          break;
+          case SI_WJMP:
+          game->active_sign_text = game->levels->signs[SI_WJMP - 1].text;
+          break;
+        }
       }
     }
   }

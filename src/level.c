@@ -10,6 +10,10 @@ void fade_out(float *alpha, float dt, Gameplay_State *gs) {
 }
 void next_level(int *current_level, Map **current_map, Level *levels,
                 Gameplay_State *gs, Player *p, Save *s) {
+  if (*current_level >= 1) {
+    *gs = GS_NORMAL;
+    return;
+  }
   (*current_level)++;
   free_map(*current_map);
   *current_map = load_map_from_file(levels[*current_level].path);
