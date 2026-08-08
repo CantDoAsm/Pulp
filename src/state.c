@@ -120,7 +120,7 @@ static void draw_game(Game *game, float alpha) {
   if (game->active_sign_text) {
     const char *message = game->active_sign_text;
     const int font_size = 5;
-    const int padding = 8;
+    const int padding = 4;
     Vector2 text_size = MeasureTextEx(GetFontDefault(), message, font_size, 1.0f);
     Vector2 box_position = {(float)game->p.dest_rec.x + 8.0f,
                             (float)game->p.dest_rec.y - 28.0f};
