@@ -2,6 +2,7 @@
 #include "asset.h"
 #include "camera.h"
 #include "coin.h"
+#include "hud.h"
 #include "level.h"
 #include "menu.h"
 #include "tile.h"
@@ -9,11 +10,10 @@
 #include <stdlib.h>
 #include <math.h>
 #include <stdint.h>
+#include <string.h>
 #include "res.h"
 typedef uint8_t u8;
-#define TEXTBOX_FONT_SIZE 16
 // clang-format on
-
 typedef struct {
   Player p;
   bool is_paused;
@@ -31,7 +31,6 @@ typedef struct {
   Font font;
   const char *active_sign_text;
 } Game;
-
 bool init_game(Game *game) {
   Level *levels = malloc(sizeof(Level) * 2);
   if (!levels) {
@@ -42,9 +41,9 @@ bool init_game(Game *game) {
       .starting_pos = (Vector2){30, -30},
       .path = ASSET("maps/foo.map"),
       .signs = {(Sign){.type = SI_JMP,
-                      .text = "hold or press\n Space to jump"},
+                      .text = "press space\n to jump"},
                 (Sign){.type = SI_JMP,
-                       .text = "Jump on the wall!"}},
+                       .text = "Jump on the wall"}},
   };
   levels[1] = (Level){.starting_pos = (Vector2){20, -30},
                       .path = ASSET("maps/two.map"),
@@ -124,37 +123,17 @@ static void apply_saved_state(Game *game, Save *s) {
   }
 }
 
-static inline void draw_text_box(const char *message, const int padding,
-                                 const int font_size, Game *game, Font font) {
-  Vector2 text_size =
-      MeasureTextEx(font, message, (float)font_size, 1.0f);
-  Vector2 box_position = {(float)game->p.dest_rec.x + 8.0f,
-                          (float)game->p.dest_rec.y - 28.0f};
-  Rectangle box_rec = {(float)box_position.x - (float)padding,
-                       (float)box_position.y - (float)padding,
-                       text_size.x + (float)(padding * 2),
-                       text_size.y + (float)(padding * 2)};
-
-  DrawRectangleRec(box_rec, WHITE);
-  DrawRectangleLinesEx(box_rec, 2, BLACK);
-  DrawTextEx(font, message, box_position, (float)font_size, 1.0f,
-             BLACK);
-}
-
 static void draw_game(Game *game, float alpha) {
   BeginTextureMode(game->target);
   ClearBackground(SKYBLUE);
   
-  DrawTextEx(game->font,TextFormat("%d", game->p.coins),(Vector2){0,0},12,0,GOLD);
+  draw_coin_hud(&game->p, game->sprite_sheet, game->font);
 
   BeginMode2D(game->camera);
   draw_all_tiles(game->map, game->sprite_sheet);
   draw_player(game->p);
   if (game->active_sign_text) {
-    const char *message = game->active_sign_text;
-    const int font_size = TEXTBOX_FONT_SIZE;
-    const int padding = 4;
-    draw_text_box(message, padding, font_size, game, game->font);
+    draw_sign_text_box(game->active_sign_text, &game->p, 4, 12, game->font);
   }
   EndMode2D();
 
@@ -177,9 +156,7 @@ static void draw_game(Game *game, float alpha) {
 
   DrawTexturePro(game->target.texture, src, dst, (Vector2){0, 0}, 0, WHITE);
 
-  if (game->is_paused) {
-    draw_menu(game->pause_menu, "PAUSED");
-  }
+  draw_pause_overlay(&game->pause_menu, game->is_paused);
 
   EndDrawing();
 }
