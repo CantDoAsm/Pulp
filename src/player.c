@@ -85,11 +85,11 @@ void move_player(Player *p, float dt) {
 void apply_gravity(Player *p, float dt) { p->vel.y += GRAVITY * dt; }
 void apply_velocity_x(Player *p, float dt) { p->dest_rec.x += p->vel.x * dt; }
 void apply_velocity_y(Player *p, float dt) { p->dest_rec.y += p->vel.y * dt; }
+
 void draw_player(Player p) {
   Rectangle src_rec = p.src_rec;
   Texture2D active_texture = p.texture;
   bool jumping = fabsf(p.vel.y) > 0.01f;
-
   if (p.is_dashing) {
     active_texture = p.dash_texture;
   } else if (jumping) {
@@ -99,11 +99,16 @@ void draw_player(Player p) {
   }
 
   if (p.direction < 0) {
-    src_rec.x += src_rec.width;
-    src_rec.width = -src_rec.width;
+    src_rec.width = -fabsf(src_rec.width);
+  } else {
+    src_rec.width = fabsf(src_rec.width);
   }
-  DrawTexturePro(active_texture, src_rec, p.dest_rec, (Vector2){0, 0}, 0,
-                 WHITE);
+
+  Rectangle draw_rec = p.dest_rec;
+  draw_rec.x = floorf(draw_rec.x);
+  draw_rec.y = floorf(draw_rec.y);
+
+  DrawTexturePro(active_texture, src_rec, draw_rec, (Vector2){0, 0}, 0, WHITE);
 }
 void apply_collision_x(Player *p, Rectangle rec) {
   if (CheckCollisionRecs(p->dest_rec, rec)) {

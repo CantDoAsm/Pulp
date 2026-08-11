@@ -10,7 +10,7 @@
 
 #define INIT_PLAYER                                                            \
   (Player) {                                                                   \
-    .dest_rec = {20, 20, 13, 13}, .src_rec = {0, 0, 16, 16}, .vel = {0, 0},    \
+    .dest_rec = {20, 20, 16, 16}, .src_rec = {0, 0, 16, 16}, .vel = {0, 0},    \
     .spd = {150.0f, 438.17f}, .direction = 1, .jumps = 2, .frame_index = 0,    \
     .can_wall_jump = 1, .animation_timer = 0.0f, .animation_speed = 0.12f,     \
     .cooldown = 0.0f, .dash_time = 0.0f, .is_dashing = false, .coins = 0,      \

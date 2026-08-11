@@ -1,7 +1,7 @@
 #include "camera.h"
+#include "res.h"
 #include <math.h>
 #include <raylib.h>
-
 void update_camera(Camera2D *cam, Rectangle target, float dt) {
   Vector2 target_pos = {target.x + target.width / 2.0f,
                         target.y + target.height / 2.0f};
@@ -18,6 +18,6 @@ void update_camera(Camera2D *cam, Rectangle target, float dt) {
   cam->target.x = floorf(cam->target.x * cam->zoom) / cam->zoom;
   cam->target.y = floorf(cam->target.y * cam->zoom) / cam->zoom;
 
-  cam->offset.x = (float)GetScreenWidth() / 2.0f;
-  cam->offset.y = (float)GetScreenHeight() / 2.0f;
+  cam->offset.x = (float)INTERNAL_WIDTH / 2.0f;
+  cam->offset.y = (float)INTERNAL_HEIGHT / 2.0f;
 }
