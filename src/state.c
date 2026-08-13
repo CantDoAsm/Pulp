@@ -5,6 +5,7 @@
 #include "hud.h"
 #include "level.h"
 #include "menu.h"
+#include "sign.h"
 #include "tile.h"
 #include <raylib.h>
 #include <stdlib.h>
@@ -12,7 +13,7 @@
 #include <stdint.h>
 #include <string.h>
 #include "res.h"
-typedef uint8_t u8;
+typedef uint8_t u8; //TODO: make the font bigger
 // clang-format on
 typedef struct {
   Player p;
@@ -38,18 +39,17 @@ bool init_game(Game *game) {
     return false;
   }
   levels[0] = (Level){
-      .starting_pos = (Vector2){30, -30},
+      .starting_pos = (Vector2){0, -30},
       .path = ASSET("maps/foo.map"),
-      .signs = {(Sign){.type = SI_JMP,
-                      .text = "press space\n to jump"},
-                (Sign){.type = SI_JMP,
-                       .text = "Jump on the wall"}},
+      .signs = {(Sign){.type = SI_JMP, .text = "Press Space\n To Jump"},
+                (Sign){.type = SI_JMP, .text = "Jump On The Wall"}},
   };
-  levels[1] = (Level){.starting_pos = (Vector2){20, -30},
-                      .path = ASSET("maps/two.map"),
-                      .signs = {{0}}
-
-  };
+  levels[1] =
+      (Level){.starting_pos = (Vector2){0, -30},
+              .path = ASSET("maps/two.map"),
+              .signs = {(Sign){
+                  .type = SI_CJUMP,
+                  .text = "You Can Jump 15ms\nAfter Falling From\n An Edge"}}};
   *game = (Game){.current_level = 0,
                  .state = ST_MAIN_MENU,
                  .gs = GS_NORMAL,
@@ -80,17 +80,16 @@ bool init_game(Game *game) {
                  .camera = (Camera2D){.rotation = 0, .zoom = 1},
                  .p = INIT_PLAYER,
                  .map = load_map_from_file(ASSET("maps/foo.map")),
-                 .font = LoadFont(ASSET("fonts/font.ttf")),
-                 .active_sign_text = NULL
-                };
+                 .font = GetFontDefault(),
+
+                 .active_sign_text = NULL};
 
   SetTextureFilter(game->sprite_sheet, TEXTURE_FILTER_POINT);
   SetTextureFilter(game->p.texture, TEXTURE_FILTER_POINT);
   SetTextureFilter(game->p.dash_texture, TEXTURE_FILTER_POINT);
   SetTextureFilter(game->p.jump_texture, TEXTURE_FILTER_POINT);
   SetTextureFilter(game->p.walk_texture, TEXTURE_FILTER_POINT);
-
-  game->target = LoadRenderTexture(INTERNAL_WIDTH, INTERNAL_HEIGHT);
+  SetTextureFilter(game->font.texture, TEXTURE_FILTER_POINT);
 
   game->target = LoadRenderTexture(INTERNAL_WIDTH, INTERNAL_HEIGHT);
   SetTextureFilter(game->target.texture, TEXTURE_FILTER_POINT);
@@ -105,6 +104,7 @@ void free_game(Game *game) {
   UnloadTexture(game->p.dash_texture);
   UnloadTexture(game->p.jump_texture);
   UnloadTexture(game->p.walk_texture);
+  UnloadFont(game->font);
   UnloadRenderTexture(game->target);
 }
 static void apply_saved_state(Game *game, Save *s) {
@@ -126,7 +126,7 @@ static void apply_saved_state(Game *game, Save *s) {
 static void draw_game(Game *game, float alpha) {
   BeginTextureMode(game->target);
   ClearBackground(SKYBLUE);
-  
+
   draw_coin_hud(&game->p, game->sprite_sheet, game->font);
 
   BeginMode2D(game->camera);
@@ -192,11 +192,13 @@ static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
     case LR_SIGNS:
       if (CheckCollisionRecs(game->p.dest_rec, game->map->tiles[i].dest)) {
         switch (get_instance_index(LR_SIGNS, game->map, i)) {
-        case SI_JMP:
-          game->active_sign_text = game->levels->signs[SI_JMP - 1].text;
+        case 1:
+          game->active_sign_text =
+              game->levels[game->current_level].signs[0].text;
           break;
-        case SI_WJMP:
-          game->active_sign_text = game->levels->signs[SI_WJMP - 1].text;
+        case 2:
+          game->active_sign_text =
+              game->levels[game->current_level].signs[1].text;
           break;
         }
       }

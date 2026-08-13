@@ -2,7 +2,7 @@
 #include "state.h"
 #include <string.h>
 
-#define TEXTBOX_FONT_SIZE 12
+#define TEXTBOX_FONT_SIZE 32
 
 static int count_text_lines(const char *message) {
   int line_count = 0;
@@ -59,7 +59,8 @@ static void draw_text_box_lines(const char *message, Vector2 box_position,
       length = sizeof(buffer) - 1;
     memcpy(buffer, start, length);
     buffer[length] = '\0';
-    Vector2 line_pos = {box_position.x, box_position.y + (float)i * line_height};
+    Vector2 line_pos = {box_position.x,
+                        box_position.y + (float)i * line_height};
     DrawTextEx(font, buffer, line_pos, (float)font_size, 1.0f, BLACK);
     if (!end)
       break;
@@ -73,14 +74,14 @@ void draw_coin_hud(const Player *player, const Texture2D sprite_sheet,
   DrawRectangleRounded(coin_ui, 0.25f, 4, Fade(BLACK, 0.4f));
   Rectangle coin_icon_src = {32, 0, 16, 16};
   Rectangle coin_icon_dst = {8, 6, 16, 16};
-  DrawTexturePro(sprite_sheet, coin_icon_src, coin_icon_dst,
-                 (Vector2){0, 0}, 0, WHITE);
+  DrawTexturePro(sprite_sheet, coin_icon_src, coin_icon_dst, (Vector2){0, 0}, 0,
+                 WHITE);
   DrawTextEx(font, TextFormat("%d", player->coins), (Vector2){30, 8}, 12, 1.0f,
              GOLD);
 }
 
-void draw_sign_text_box(const char *message, const Player *player,
-                        int padding, int font_size, Font font) {
+void draw_sign_text_box(const char *message, const Player *player, int padding,
+                        int font_size, Font font) {
   const int line_count = count_text_lines(message);
   const float max_width = measure_text_box_width(message, font_size, font);
   const float line_height = (float)font_size + 2.0f;
