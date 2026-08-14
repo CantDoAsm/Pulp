@@ -125,17 +125,17 @@ size_t count_layer_instances(layer_t layer, Map *m) {
   }
   return 0;
 }
-size_t get_instance_index(layer_t layer, Map *m, size_t instance_index){
-  size_t instances = 0;
-    for (size_t i = 0; i < (m->width * m->height) * m->layer_count; ++i) {
+size_t get_instance_index(layer_t layer, Map *m, size_t instance_index) {
+  size_t count = 0;
+  for (size_t i = 0; i < (m->width * m->height) * m->layer_count; ++i) {
     if (m->tiles[i].layer == layer) {
-      ++instances;
-      if (i == instance_index){
-        return instances;
+      ++count;
+      if (i == instance_index) {
+        return count;
       }
     }
   }
-  return 0;//zero means no instance found
+  return 0;
 }
 void free_map(Map *map) {
   free(map->tiles);

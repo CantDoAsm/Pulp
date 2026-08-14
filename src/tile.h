@@ -14,6 +14,17 @@ typedef enum {
   LR_EMPTY = -1,
 } layer_t;
 // clang-format on
+
+/*
+  Map format:
+  magic number
+  newline
+  width height layer_count tiles_per_row
+  newline
+  the tilemap of each layer with an integer representing its src_rec
+  newline and the other layer's tilemap if there is
+  //objects with their position, src_rec and variable(string or number)
+*/
 typedef struct {
   Rectangle dest;
   Rectangle src;

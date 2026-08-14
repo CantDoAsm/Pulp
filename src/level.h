@@ -1,11 +1,12 @@
 #ifndef LEVEL_H
 #define LEVEL_H
 #define MAX_SIGNS 8
+#define LEVEL_COUNT 4
+#include "save.h"
+#include "sign.h"
 #include "state.h"
 #include <raylib.h>
 #include <stddef.h>
-#include "sign.h"
-#include "save.h"
 typedef struct Level {
   Vector2 starting_pos;
   const char *path;

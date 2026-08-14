@@ -1,0 +1,106 @@
+#include "hud.h"
+#include "state.h"
+#include <string.h>
+
+#define TEXTBOX_FONT_SIZE 32
+
+static int count_text_lines(const char *message) {
+  int line_count = 0;
+  const char *start = message;
+  const char *end = NULL;
+
+  while (start && *start) {
+    end = strchr(start, '\n');
+    line_count++;
+    if (!end)
+      break;
+    start = end + 1;
+  }
+
+  return line_count;
+}
+
+static float measure_text_box_width(const char *message, int font_size,
+                                    Font font) {
+  float max_width = 0.0f;
+  const char *start = message;
+  const char *end = NULL;
+
+  while (start && *start) {
+    end = strchr(start, '\n');
+    size_t length = end ? (size_t)(end - start) : strlen(start);
+    if (length > 0) {
+      char buffer[256];
+      if (length >= sizeof(buffer))
+        length = sizeof(buffer) - 1;
+      memcpy(buffer, start, length);
+      buffer[length] = '\0';
+      Vector2 size = MeasureTextEx(font, buffer, (float)font_size, 1.0f);
+      if (size.x > max_width)
+        max_width = size.x;
+    }
+    if (!end)
+      break;
+    start = end + 1;
+  }
+
+  return max_width;
+}
+
+static void draw_text_box_lines(const char *message, Vector2 box_position,
+                                int font_size, int line_count,
+                                float line_height, Font font) {
+  const char *start = message;
+  for (int i = 0; i < line_count; i++) {
+    const char *end = strchr(start, '\n');
+    size_t length = end ? (size_t)(end - start) : strlen(start);
+    char buffer[256];
+    if (length >= sizeof(buffer))
+      length = sizeof(buffer) - 1;
+    memcpy(buffer, start, length);
+    buffer[length] = '\0';
+    Vector2 line_pos = {box_position.x,
+                        box_position.y + (float)i * line_height};
+    DrawTextEx(font, buffer, line_pos, (float)font_size, 1.0f, BLACK);
+    if (!end)
+      break;
+    start = end + 1;
+  }
+}
+
+void draw_coin_hud(const Player *player, const Texture2D sprite_sheet,
+                   const Font font) {
+  Rectangle coin_ui = {4, 4, 80, 24};
+  DrawRectangleRounded(coin_ui, 0.25f, 4, Fade(BLACK, 0.4f));
+  Rectangle coin_icon_src = {32, 0, 16, 16};
+  Rectangle coin_icon_dst = {8, 6, 16, 16};
+  DrawTexturePro(sprite_sheet, coin_icon_src, coin_icon_dst, (Vector2){0, 0}, 0,
+                 WHITE);
+  DrawTextEx(font, TextFormat("%d", player->coins), (Vector2){30, 8}, 12, 1.0f,
+             GOLD);
+}
+
+void draw_sign_text_box(const char *message, const Player *player, int padding,
+                        int font_size, Font font) {
+  const int line_count = count_text_lines(message);
+  const float max_width = measure_text_box_width(message, font_size, font);
+  const float line_height = (float)font_size + 2.0f;
+  Vector2 box_position = {(float)player->dest_rec.x + 8.0f,
+                          (float)player->dest_rec.y - 28.0f};
+  Rectangle box_rec = {(float)box_position.x - (float)padding,
+                       (float)box_position.y - (float)padding,
+                       max_width + (float)(padding * 2),
+                       (float)line_count * line_height + (float)(padding * 2)};
+
+  DrawRectangleRec(box_rec, WHITE);
+  DrawRectangleLinesEx(box_rec, 2, BLACK);
+
+  draw_text_box_lines(message, box_position, font_size, line_count, line_height,
+                      font);
+}
+
+void draw_pause_overlay(const Menu *pause_menu, bool is_paused) {
+  if (!is_paused)
+    return;
+  draw_menu(*pause_menu, "PAUSED");
+}

@@ -10,7 +10,7 @@ void fade_out(float *alpha, float dt, Gameplay_State *gs) {
 }
 void next_level(int *current_level, Map **current_map, Level *levels,
                 Gameplay_State *gs, Player *p, Save *s) {
-  if (*current_level >= 1) {
+  if (*current_level >= (LEVEL_COUNT - 1)) {
     *gs = GS_NORMAL;
     return;
   }

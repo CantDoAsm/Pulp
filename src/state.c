@@ -1,4 +1,5 @@
 // clang-format off
+#include "state.h"
 #include "asset.h"
 #include "camera.h"
 #include "coin.h"
@@ -13,8 +14,9 @@
 #include <stdint.h>
 #include <string.h>
 #include "res.h"
-typedef uint8_t u8; //TODO: make the font bigger
+typedef uint8_t u8;
 // clang-format on
+// TODO: Refactor level loading
 typedef struct {
   Player p;
   bool is_paused;
@@ -33,7 +35,7 @@ typedef struct {
   const char *active_sign_text;
 } Game;
 bool init_game(Game *game) {
-  Level *levels = malloc(sizeof(Level) * 2);
+  Level *levels = malloc(sizeof(Level) * 4);
   if (!levels) {
     fprintf(stderr, "couldn't allocate levels!\n");
     return false;
@@ -41,15 +43,46 @@ bool init_game(Game *game) {
   levels[0] = (Level){
       .starting_pos = (Vector2){0, -30},
       .path = ASSET("maps/foo.map"),
-      .signs = {(Sign){.type = SI_JMP, .text = "Press Space\n To Jump"},
-                (Sign){.type = SI_JMP, .text = "Jump On The Wall"}},
+      .signs = {
+          (Sign){0}, // filler to make array 1 indexed
+          (Sign){.type = SI_JMP,
+                 .text = "Walking: Simplist Mechanic\n Press A/D To Move."},
+          (Sign){.type = SI_JMP,
+                 .text = "Jumping: Simple As Well\nSpace To Jump\nCut."
+                         "Short Jump\nAre Supported"},
+          (Sign){.type = SI_JMP,
+                 .text = "Dashing: Speed Bump\nPress L-Shift To Dash."},
+          (Sign){.type = SI_JMP,
+                 .text =
+                     "Dash+Wjmp\nDash After A Wall Jump\nFor Increased Jumps."},
+          (Sign){
+              .type = SI_JMP,
+              .text =
+                  "Wall Jumps: Simple Here\nJust Jump While\nFacing The Wall."},
+          (Sign){
+              .type = SI_JMP,
+              .text =
+                  "Cut Short Jump:\nRelease Space Early\nFor Shorter Jumps."},
+          (Sign){.type = SI_JMP,
+                 .text =
+                     "Congrats!\nYou Completed The Tutorial\nTime To Game!"},
+      }};
+  levels[1] = (Level){
+      .starting_pos = (Vector2){0, -30},
+      .path = ASSET("maps/two.map"),
+      .signs = {
+          (Sign){0},
+          (Sign){.type = SI_CJUMP,
+                 .text = "You Can Jump 15ms\nAfter Falling From\n An Edge"}}};
+  levels[2] = (Level){
+      .starting_pos = (Vector2){0, -10},
+      .path = ASSET("maps/three.map"),
   };
-  levels[1] =
-      (Level){.starting_pos = (Vector2){0, -30},
-              .path = ASSET("maps/two.map"),
-              .signs = {(Sign){
-                  .type = SI_CJUMP,
-                  .text = "You Can Jump 15ms\nAfter Falling From\n An Edge"}}};
+  levels[3] = (Level){
+      .starting_pos = (Vector2){3, 3},
+      .path = ASSET("maps/four.map"),
+      .signs = {(Sign){0}, (Sign){.text = "Congrats!\nYou Completed The "
+                                          "Demo\nThanks For Playing!"}}};
   *game = (Game){.current_level = 0,
                  .state = ST_MAIN_MENU,
                  .gs = GS_NORMAL,
@@ -115,7 +148,7 @@ static void apply_saved_state(Game *game, Save *s) {
   game->p.coins = s->coins;
   game->current_level = s->current_level;
 
-  if (game->current_level >= 0 && game->current_level < 2) {
+  if (game->current_level >= 0 && game->current_level < LEVEL_COUNT) {
     free_map(game->map);
     game->map = load_map_from_file(game->levels[game->current_level].path);
     game->p.dest_rec.x = game->levels[game->current_level].starting_pos.x;
@@ -161,6 +194,9 @@ static void draw_game(Game *game, float alpha) {
   EndDrawing();
 }
 static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
+  if (game->p.dest_rec.y >= 1000) {
+    game->state = ST_LOSS;
+  }
   apply_dash(&game->p);
   apply_gravity(&game->p, dt);
   apply_velocity_x(&game->p, dt);
@@ -191,16 +227,10 @@ static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
       break;
     case LR_SIGNS:
       if (CheckCollisionRecs(game->p.dest_rec, game->map->tiles[i].dest)) {
-        switch (get_instance_index(LR_SIGNS, game->map, i)) {
-        case 1:
-          game->active_sign_text =
-              game->levels[game->current_level].signs[0].text;
-          break;
-        case 2:
-          game->active_sign_text =
-              game->levels[game->current_level].signs[1].text;
-          break;
-        }
+        game->active_sign_text =
+            game->levels[game->current_level]
+                .signs[get_instance_index(LR_SIGNS, game->map, i)]
+                .text;
       }
     }
   }
