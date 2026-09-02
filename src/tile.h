@@ -23,20 +23,26 @@ typedef enum {
   newline
   the tilemap of each layer with an integer representing its src_rec
   newline and the other layer's tilemap if there is
-  //objects with their position, src_rec and variable(string or number)
+  objects with their position, src_rec and variable(string or number)
 */
 typedef struct {
   Rectangle dest;
   Rectangle src;
   layer_t layer;
 } Tile;
-
+typedef struct {
+  int src; // used to calcualte the source rectangle
+  Rectangle dest;
+  char *message;
+} MapObj;
 typedef struct {
   size_t width;
   size_t height;
   size_t layer_count;
   size_t tiles_per_row;
+  size_t object_count;
   Tile *tiles;
+  MapObj *objects;
   int ver;
 } Map;
 Map *load_map_from_file(const char *path);

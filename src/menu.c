@@ -31,13 +31,19 @@ void update_menu(Menu *m, MenuItemArg *arg, Save *s, Player *p,
   if (IsKeyPressed(KEY_ENTER) || gamepad_enter) {
     switch (m->items[m->index].type) {
     case MI_START:
-      *arg->state = ST_GAMEPLAY;
+      if (arg && arg->state) {
+        *arg->state = ST_GAMEPLAY;
+      }
       break;
     case MI_EXIT:
-      exit(0);
+      if (arg && arg->should_close) {
+        *arg->should_close = true;
+      }
       break;
     case MI_CONTINUE:
-      *arg->is_paused = !arg->is_paused;
+      if (arg && arg->is_paused) {
+        *arg->is_paused = !*arg->is_paused;
+      }
       break;
     case MI_SLOT_ONE:
       load_save_from_file(s, "saves/slot_one.sav");
@@ -92,12 +98,17 @@ void draw_menu(Menu m, const char *title) {
 
 void exit_action(state_t *st) {
   (void)st; // silence compiler
-  exit(0);
 }
-void continue_action(bool *is_paused) { *is_paused = false; }
-void main_menu_state(state_t *current_state, Menu *main_menu, Save *s) {
+void continue_action(bool *is_paused) {
+  if (is_paused) {
+    *is_paused = false;
+  }
+}
+void main_menu_state(state_t *current_state, Menu *main_menu, Save *s,
+                    bool *should_close) {
   Menu *active_menu = main_menu;
-  MenuItemArg arg = {.state = current_state, .is_paused = 0};
+  MenuItemArg arg = {.state = current_state, .is_paused = 0,
+                     .should_close = should_close};
 
   if (s->slot == 0) {
     active_menu = &save_menu;

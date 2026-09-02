@@ -104,10 +104,71 @@ Map *load_map_from_file(const char *path) {
           .layer = i};
     }
   }
+  /*load the object headers from the file */
+  size_t object_count = 0;
+  if (fscanf(in_file, "%zu", &object_count) != 1) {
+    fprintf(stderr, "error: failed to read object count in %s\n", path);
+    goto error_with_tiles;
+  }
+  map->object_count = object_count;
+  map->objects = calloc(object_count, sizeof(MapObj));
+  if (!map->objects && object_count > 0) {
+    fprintf(stderr, "%s:%d allocation failure\n", __FILE__, __LINE__);
+    goto error_with_tiles;
+  }
+  for (size_t i = 0; i < object_count; ++i) {
+    int src;
+    float x, y, w, h;
+    size_t msg_len;
+    if (fscanf(in_file, "%d %f %f %f %f %zu", &src, &x, &y, &w, &h, &msg_len) !=
+        6) {
 
+      fprintf(stderr, "error, failed to read object %zu header in %s", i, path);
+      goto error_with_objects;
+    }
+    /*consume the single newline left after header line*/
+    int c = fgetc(in_file);
+    if (c != '\n' && c != EOF) {
+      while (c != '\n' && c != EOF) {
+        c = fgetc(in_file);
+      }
+    }
+    /*read object message*/
+    char *msg = NULL;
+    if (msg_len > 0) {
+      msg = malloc(msg_len + 1);
+      if (!msg) {
+        fprintf(stderr, "%s:%d allocation failure\n", __FILE__, __LINE__);
+        goto error_with_objects;
+      }
+      size_t read = fread(msg, 1, msg_len, in_file);
+      if (read != msg_len) {
+        fprintf(stderr, "error: failed to read object %zu message in %s", i,
+                path);
+        free(msg);
+        goto error_with_objects;
+      }
+      msg[msg_len] = '\0';
+    }
+    /* consume trailing newline after the message bytes */
+    c = fgetc(in_file);
+    if (c != '\n' && c != EOF) {
+      while (c != '\n' && c != EOF)
+        c = fgetc(in_file);
+    }
+    map->objects[i] = (MapObj){
+        .src = src,
+        .dest = (Rectangle){.x = x, .y = y, .width = w, .height = h},
+        .message = msg /* NULL if msg_len == 0 */
+    };
+  }
   fclose(in_file);
   return map;
-
+error_with_objects: {
+  for (size_t i = 0; i < object_count; ++i)
+    free(map->objects[i].message);
+  free(map->objects);
+}
 error_with_tiles:
   free(map->tiles);
 error:
@@ -138,6 +199,11 @@ size_t get_instance_index(layer_t layer, Map *m, size_t instance_index) {
   return 0;
 }
 void free_map(Map *map) {
+  if (!map)
+    return;
+  for (size_t i = 0; i < map->object_count; ++i) {
+    free(map->objects[i].message);
+  }
   free(map->tiles);
   free(map);
 }

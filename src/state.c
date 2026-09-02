@@ -15,12 +15,14 @@
 #include <string.h>
 #include "res.h"
 typedef uint8_t u8;
+//TODO: redesign level 3 & 4 to fit the new tileset
 // clang-format on
 // TODO: Refactor level loading
 typedef struct {
   Player p;
   bool is_paused;
   bool save_loaded;
+  bool should_close;
   Map *map;
   int current_level;
   Level *levels;
@@ -42,30 +44,30 @@ bool init_game(Game *game) {
   }
   levels[0] = (Level){
       .starting_pos = (Vector2){0, -30},
-      .path = ASSET("maps/foo.map"),
+      .path = ASSET("maps/one.map"),
       .signs = {
           (Sign){0}, // filler to make array 1 indexed
           (Sign){.type = SI_JMP,
-                 .text = "Walking: Simplist Mechanic\n Press A/D To Move."},
+                 .text =
+                     "Walking: Simplist Mechanic\n Press A/D To Move."}, // 1
+          (Sign){.type = SI_JMP,
+                 .text =  "Congrats!\nYou Completed The Tutorial\nTime To Game!"}, // 7
+          (Sign){.type = SI_JMP,
+                 .text = "Cut Short Jump:\nRelease Space Early\nFor Shorter "
+                         "Jumps."}, // 5
           (Sign){.type = SI_JMP,
                  .text = "Jumping: Simple As Well\nSpace To Jump\nCut."
-                         "Short Jump\nAre Supported"},
+                         "Short Jump\nAre Supported"}, // 2
           (Sign){.type = SI_JMP,
-                 .text = "Dashing: Speed Bump\nPress L-Shift To Dash."},
+                 .text =  "Dashing: Speed Bump\nPress L-Shift To Dash."}, // 3
           (Sign){.type = SI_JMP,
-                 .text =
-                     "Dash+Wjmp\nDash After A Wall Jump\nFor Increased Jumps."},
+                 .text =  "Wall Jumps: Simple Here\nJust Jump While\nFacing The "
+                         "Wall."}, // 4
           (Sign){
               .type = SI_JMP,
               .text =
-                  "Wall Jumps: Simple Here\nJust Jump While\nFacing The Wall."},
-          (Sign){
-              .type = SI_JMP,
-              .text =
-                  "Cut Short Jump:\nRelease Space Early\nFor Shorter Jumps."},
-          (Sign){.type = SI_JMP,
-                 .text =
-                     "Congrats!\nYou Completed The Tutorial\nTime To Game!"},
+                  "Dash+Wjmp\nDash After A Wall Jump\nFor Increased "
+                         "Jumps."}, // 6
       }};
   levels[1] = (Level){
       .starting_pos = (Vector2){0, -30},
@@ -88,6 +90,7 @@ bool init_game(Game *game) {
                  .gs = GS_NORMAL,
                  .is_paused = false,
                  .save_loaded = false,
+                 .should_close = false,
                  .main_menu = (Menu){.font_size = 32,
                                      .index = 0,
                                      .item_count = 2,
@@ -260,7 +263,8 @@ static void gameplay_state(Game *game, Save *s) {
     game->is_paused = !game->is_paused;
   }
   if (game->is_paused) {
-    MenuItemArg arg = {.is_paused = &game->is_paused};
+    MenuItemArg arg = {.is_paused = &game->is_paused,
+                       .should_close = &game->should_close};
     update_menu(&game->pause_menu, &arg, s, &game->p,
                 game->levels[game->current_level].starting_pos);
 
@@ -287,7 +291,9 @@ static void gameplay_state(Game *game, Save *s) {
   draw_game(game, alpha);
 }
 static void loss_state(Game *game, Menu *loss_menu, Save *s) {
-  MenuItemArg arg = {.is_paused = &game->is_paused, .state = &game->state};
+  MenuItemArg arg = {.is_paused = &game->is_paused,
+                     .state = &game->state,
+                     .should_close = &game->should_close};
   update_menu(loss_menu, &arg, s, &game->p,
               game->levels[game->current_level].starting_pos);
   BeginDrawing();
@@ -308,10 +314,10 @@ void run_game(void) {
       .items = {
           (MenuItem){.text = "RESTART", .color = WHITE, .type = MI_RESTART},
           (MenuItem){.text = "EXIT", .color = WHITE, .type = MI_EXIT}}};
-  while (!WindowShouldClose()) {
+  while (!WindowShouldClose() && !game.should_close) {
     switch (game.state) {
     case ST_MAIN_MENU:
-      main_menu_state(&game.state, &game.main_menu, &s);
+      main_menu_state(&game.state, &game.main_menu, &s, &game.should_close);
       break;
     case ST_GAMEPLAY:
       if (!game.save_loaded && s.slot != 0) {
