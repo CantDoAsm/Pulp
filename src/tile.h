@@ -10,7 +10,6 @@ typedef enum {
   LR_COINS, 
   LR_FLAG, 
   LR_HAZARDS, 
-  LR_SIGNS,
   LR_EMPTY = -1,
 } layer_t;
 // clang-format on
@@ -32,6 +31,7 @@ typedef struct {
 } Tile;
 typedef struct {
   int src; // used to calcualte the source rectangle
+  Rectangle src_rec;
   Rectangle dest;
   char *message;
 } MapObj;
@@ -48,7 +48,4 @@ typedef struct {
 Map *load_map_from_file(const char *path);
 void free_map(Map *map);
 void draw_all_tiles(Map *map, Texture2D texture);
-size_t count_layer_instances(layer_t layer, Map *m);
-/*get what index is an instance in its layer from its index in the tilemap*/
-size_t get_instance_index(layer_t layer, Map *m, size_t instance_index);
 #endif

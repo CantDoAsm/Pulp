@@ -6,7 +6,6 @@
 #include "hud.h"
 #include "level.h"
 #include "menu.h"
-#include "sign.h"
 #include "tile.h"
 #include <raylib.h>
 #include <stdlib.h>
@@ -15,7 +14,6 @@
 #include <string.h>
 #include "res.h"
 typedef uint8_t u8;
-//TODO: redesign level 3 & 4 to fit the new tileset
 // clang-format on
 // TODO: Refactor level loading
 typedef struct {
@@ -44,47 +42,17 @@ bool init_game(Game *game) {
   }
   levels[0] = (Level){
       .starting_pos = (Vector2){0, -30},
-      .path = ASSET("maps/one.map"),
-      .signs = {
-          (Sign){0}, // filler to make array 1 indexed
-          (Sign){.type = SI_JMP,
-                 .text =
-                     "Walking: Simplist Mechanic\n Press A/D To Move."}, // 1
-          (Sign){.type = SI_JMP,
-                 .text =  "Congrats!\nYou Completed The Tutorial\nTime To Game!"}, // 7
-          (Sign){.type = SI_JMP,
-                 .text = "Cut Short Jump:\nRelease Space Early\nFor Shorter "
-                         "Jumps."}, // 5
-          (Sign){.type = SI_JMP,
-                 .text = "Jumping: Simple As Well\nSpace To Jump\nCut."
-                         "Short Jump\nAre Supported"}, // 2
-          (Sign){.type = SI_JMP,
-                 .text =  "Dashing: Speed Bump\nPress L-Shift To Dash."}, // 3
-          (Sign){.type = SI_JMP,
-                 .text =  "Wall Jumps: Simple Here\nJust Jump While\nFacing The "
-                         "Wall."}, // 4
-          (Sign){
-              .type = SI_JMP,
-              .text =
-                  "Dash+Wjmp\nDash After A Wall Jump\nFor Increased "
-                         "Jumps."}, // 6
-      }};
+        .path = ASSET("maps/one.map")};
   levels[1] = (Level){
       .starting_pos = (Vector2){0, -30},
-      .path = ASSET("maps/two.map"),
-      .signs = {
-          (Sign){0},
-          (Sign){.type = SI_CJUMP,
-                 .text = "You Can Jump 15ms\nAfter Falling From\n An Edge"}}};
+        .path = ASSET("maps/two.map")};
   levels[2] = (Level){
       .starting_pos = (Vector2){0, -10},
       .path = ASSET("maps/three.map"),
   };
   levels[3] = (Level){
       .starting_pos = (Vector2){3, 3},
-      .path = ASSET("maps/four.map"),
-      .signs = {(Sign){0}, (Sign){.text = "Congrats!\nYou Completed The "
-                                          "Demo\nThanks For Playing!"}}};
+      .path = ASSET("maps/four.map")};
   *game = (Game){.current_level = 0,
                  .state = ST_MAIN_MENU,
                  .gs = GS_NORMAL,
@@ -115,7 +83,7 @@ bool init_game(Game *game) {
                  .sprite_sheet = LoadTexture(ASSET("sprites/main_sheet.png")),
                  .camera = (Camera2D){.rotation = 0, .zoom = 1},
                  .p = INIT_PLAYER,
-                 .map = load_map_from_file(ASSET("maps/foo.map")),
+                 .map = load_map_from_file(levels[0].path),
                  .font = GetFontDefault(),
 
                  .active_sign_text = NULL};
@@ -196,6 +164,16 @@ static void draw_game(Game *game, float alpha) {
 
   EndDrawing();
 }
+static const MapObj *get_colliding_message_object(const Map *map,
+                                                   Rectangle player_rec) {
+  for (size_t i = 0; i < map->object_count; ++i) {
+    const MapObj *object = &map->objects[i];
+    if (object->message && CheckCollisionRecs(player_rec, object->dest)) {
+      return object;
+    }
+  }
+  return NULL;
+}
 static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
   if (game->p.dest_rec.y >= 1000) {
     game->state = ST_LOSS;
@@ -228,15 +206,12 @@ static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
         game->state = ST_LOSS;
       }
       break;
-    case LR_SIGNS:
-      if (CheckCollisionRecs(game->p.dest_rec, game->map->tiles[i].dest)) {
-        game->active_sign_text =
-            game->levels[game->current_level]
-                .signs[get_instance_index(LR_SIGNS, game->map, i)]
-                .text;
-      }
     }
   }
+  const MapObj *message_object =
+      get_colliding_message_object(game->map, game->p.dest_rec);
+  if (message_object)
+    game->active_sign_text = message_object->message;
 
   game->p.can_wall_jump = game->p.left_col || game->p.right_col;
   apply_velocity_y(&game->p, dt);
