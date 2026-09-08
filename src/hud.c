@@ -72,7 +72,7 @@ void draw_coin_hud(const Player *player, const Texture2D sprite_sheet,
                    const Font font) {
   Rectangle coin_ui = {4, 4, 80, 24};
   DrawRectangleRounded(coin_ui, 0.25f, 4, Fade(BLACK, 0.4f));
-  Rectangle coin_icon_src = {96, 0, 16, 16};
+  Rectangle coin_icon_src = {192, 0, 16, 16};
   Rectangle coin_icon_dst = {8, 6, 16, 16};
   DrawTexturePro(sprite_sheet, coin_icon_src, coin_icon_dst, (Vector2){0, 0}, 0,
                  WHITE);
