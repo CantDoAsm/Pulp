@@ -64,9 +64,10 @@ static bool read_map_tiles(FILE *in_file, Map *map, const char *path) {
     for (size_t index = 0; index < map->width * map->height; ++index) {
       int current_tile;
       if (fscanf(in_file, "%d", &current_tile) != 1) {
-        fprintf(stderr,
-                "error: failed to read tile data at layer %zu index %zu in %s\n",
-                layer, index, path);
+        fprintf(
+            stderr,
+            "error: failed to read tile data at layer %zu index %zu in %s\n",
+            layer, index, path);
         return false;
       }
       size_t tile_index = layer * map->width * map->height + index;
@@ -81,11 +82,12 @@ static bool read_map_tiles(FILE *in_file, Map *map, const char *path) {
                               .y = (float)(index / map->width) * SPR_SIZE,
                               .width = SPR_SIZE,
                               .height = SPR_SIZE},
-          .src = (Rectangle){
-              .x = (float)((current_tile % tiles_per_row) * SPR_SIZE),
-              .y = (float)((current_tile / tiles_per_row) * SPR_SIZE),
-              .width = SPR_SIZE,
-              .height = SPR_SIZE},
+          .src =
+              (Rectangle){
+                  .x = (float)((current_tile % tiles_per_row) * SPR_SIZE),
+                  .y = (float)((current_tile / tiles_per_row) * SPR_SIZE),
+                  .width = SPR_SIZE,
+                  .height = SPR_SIZE},
           .layer = layer};
     }
   }
@@ -146,14 +148,13 @@ static bool read_map_objects(FILE *in_file, Map *map, const char *path) {
                       .width = SPR_SIZE,
                       .height = SPR_SIZE};
     }
-    map->objects[i] = (MapObj){
-        .src = src,
-        .src_rec = src_rec,
-        .dest = (Rectangle){.x = x,
-                            .y = y,
-                            .width = object_width,
-                            .height = object_height},
-        .message = message};
+    map->objects[i] = (MapObj){.src = src,
+                               .src_rec = src_rec,
+                               .dest = (Rectangle){.x = x,
+                                                   .y = y,
+                                                   .width = object_width,
+                                                   .height = object_height},
+                               .message = message};
   }
   return true;
 }

@@ -40,19 +40,16 @@ bool init_game(Game *game) {
     fprintf(stderr, "couldn't allocate levels!\n");
     return false;
   }
-  levels[0] = (Level){
-      .starting_pos = (Vector2){0, -30},
-        .path = ASSET("maps/one.map")};
-  levels[1] = (Level){
-      .starting_pos = (Vector2){0, -30},
-        .path = ASSET("maps/two.map")};
+  levels[0] =
+      (Level){.starting_pos = (Vector2){0, -30}, .path = ASSET("maps/one.map")};
+  levels[1] =
+      (Level){.starting_pos = (Vector2){0, -30}, .path = ASSET("maps/two.map")};
   levels[2] = (Level){
       .starting_pos = (Vector2){0, -10},
       .path = ASSET("maps/three.map"),
   };
-  levels[3] = (Level){
-      .starting_pos = (Vector2){3, 3},
-      .path = ASSET("maps/four.map")};
+  levels[3] =
+      (Level){.starting_pos = (Vector2){3, 3}, .path = ASSET("maps/four.map")};
   *game = (Game){.current_level = 0,
                  .state = ST_MAIN_MENU,
                  .gs = GS_NORMAL,
@@ -165,7 +162,7 @@ static void draw_game(Game *game, float alpha) {
   EndDrawing();
 }
 static const MapObj *get_colliding_message_object(const Map *map,
-                                                   Rectangle player_rec) {
+                                                  Rectangle player_rec) {
   for (size_t i = 0; i < map->object_count; ++i) {
     const MapObj *object = &map->objects[i];
     if (object->message && CheckCollisionRecs(player_rec, object->dest)) {
