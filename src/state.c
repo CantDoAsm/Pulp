@@ -1,26 +1,24 @@
 // clang-format off
-#include "state.h"
 #include "asset.h"
 #include "camera.h"
 #include "coin.h"
 #include "hud.h"
 #include "level.h"
-#include "menu.h"
-#include "tile.h"
 #include <raylib.h>
 #include <stdlib.h>
 #include <math.h>
 #include <stdint.h>
-#include <string.h>
 #include "res.h"
+#include "shader.h"
 typedef uint8_t u8;
 // clang-format on
-// TODO: Refactor level loading
+// TODO: Refactor level loading: done
 typedef struct {
-  Player p;
   bool is_paused;
   bool save_loaded;
   bool should_close;
+  GrassShader grass_shader;
+  Player p;
   Map *map;
   int current_level;
   Level *levels;
@@ -50,41 +48,43 @@ bool init_game(Game *game) {
   };
   levels[3] =
       (Level){.starting_pos = (Vector2){3, 3}, .path = ASSET("maps/four.map")};
-  *game = (Game){.current_level = 0,
-                 .state = ST_MAIN_MENU,
-                 .gs = GS_NORMAL,
-                 .is_paused = false,
-                 .save_loaded = false,
-                 .should_close = false,
-                 .main_menu = (Menu){.font_size = 32,
-                                     .index = 0,
-                                     .item_count = 2,
-                                     .items = {(MenuItem){.text = "START",
-                                                          .color = WHITE,
-                                                          .type = MI_START},
-                                               (MenuItem){
-                                                   .text = "EXIT",
-                                                   .color = WHITE,
-                                                   .type = MI_EXIT,
-                                               }}},
-                 .pause_menu = (Menu){.font_size = 32,
-                                      .index = 0,
-                                      .item_count = 2,
-                                      .items = {(MenuItem){.text = "CONTINUE",
-                                                           .color = WHITE,
-                                                           .type = MI_CONTINUE},
-                                                (MenuItem){.text = "EXIT",
-                                                           .color = WHITE,
-                                                           .type = MI_EXIT}}},
-                 .levels = levels,
-                 .sprite_sheet = LoadTexture(ASSET("sprites/main_sheet.png")),
-                 .camera = (Camera2D){.rotation = 0, .zoom = 1},
-                 .p = INIT_PLAYER,
-                 .map = load_map_from_file(levels[0].path),
-                 .font = GetFontDefault(),
+  *game = (Game){
+      .current_level = 0,
+      .state = ST_MAIN_MENU,
+      .gs = GS_NORMAL,
+      .is_paused = false,
+      .save_loaded = false,
+      .should_close = false,
+      .main_menu = (Menu){.font_size = 32,
+                          .index = 0,
+                          .item_count = 2,
+                          .items = {(MenuItem){.text = "START",
+                                               .color = WHITE,
+                                               .type = MI_START},
+                                    (MenuItem){
+                                        .text = "EXIT",
+                                        .color = WHITE,
+                                        .type = MI_EXIT,
+                                    }}},
+      .pause_menu = (Menu){.font_size = 32,
+                           .index = 0,
+                           .item_count = 2,
+                           .items = {(MenuItem){.text = "CONTINUE",
+                                                .color = WHITE,
+                                                .type = MI_CONTINUE},
+                                     (MenuItem){.text = "EXIT",
+                                                .color = WHITE,
+                                                .type = MI_EXIT}}},
+      .levels = levels,
+      .sprite_sheet = LoadTexture(ASSET("sprites/main_sheet.png")),
+      .camera = (Camera2D){.rotation = 0, .zoom = 4},
+      .p = INIT_PLAYER,
+      .map = load_map_from_file(levels[0].path),
+      .font = GetFontDefault(),
 
-                 .active_sign_text = NULL};
-
+      .active_sign_text = NULL,
+  };
+  init_grass_shader(&game->grass_shader);
   SetTextureFilter(game->sprite_sheet, TEXTURE_FILTER_POINT);
   SetTextureFilter(game->p.texture, TEXTURE_FILTER_POINT);
   SetTextureFilter(game->p.dash_texture, TEXTURE_FILTER_POINT);
@@ -132,6 +132,16 @@ static void draw_game(Game *game, float alpha) {
 
   BeginMode2D(game->camera);
   draw_all_tiles(game->map, game->sprite_sheet);
+   BeginShaderMode(game->grass_shader.shader);
+ 
+  size_t tiles_per_layer = game->map->width * game->map->height;
+  Tile *layer_tiles = &game->map->tiles[LR_PLANTS * tiles_per_layer];
+  for (size_t i = 0; i < tiles_per_layer; ++i) {
+    Tile *t = &layer_tiles[i];
+    DrawTexturePro(game->sprite_sheet, t->src, t->dest, (Vector2){0, 0}, 0.0f,
+                   WHITE);
+  }
+  EndShaderMode();
   draw_player(game->p);
   if (game->active_sign_text) {
     draw_sign_text_box(game->active_sign_text, &game->p, 4, 12, game->font);
@@ -146,15 +156,19 @@ static void draw_game(Game *game, float alpha) {
 
   BeginDrawing();
   ClearBackground(BLACK);
-
   float scale_x = (float)GetScreenWidth() / INTERNAL_WIDTH;
   float scale_y = (float)GetScreenHeight() / INTERNAL_HEIGHT;
   float scale = fmaxf(scale_x, scale_y);
 
+  float draw_w = INTERNAL_WIDTH * scale;
+  float draw_h = INTERNAL_HEIGHT * scale;
+
   Rectangle src = {0, 0, (float)game->target.texture.width,
                    -(float)game->target.texture.height};
-  Rectangle dst = {0, 0, INTERNAL_WIDTH * scale, INTERNAL_HEIGHT * scale};
+  Rectangle dst = {(GetScreenWidth() - draw_w) / 2.0f,
+                   (GetScreenHeight() - draw_h) / 2.0f, draw_w, draw_h};
 
+  DrawTexturePro(game->target.texture, src, dst, (Vector2){0, 0}, 0, WHITE);
   DrawTexturePro(game->target.texture, src, dst, (Vector2){0, 0}, 0, WHITE);
 
   draw_pause_overlay(&game->pause_menu, game->is_paused);
@@ -175,6 +189,7 @@ static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
   if (game->p.dest_rec.y >= 1000) {
     game->state = ST_LOSS;
   }
+  // update shader uniforms
   apply_dash(&game->p);
   apply_gravity(&game->p, dt);
   apply_velocity_x(&game->p, dt);
@@ -197,6 +212,7 @@ static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
       apply_collision_x(&game->p, game->map->tiles[i].dest);
       break;
     case LR_EMPTY:
+    case LR_PLANTS:
       break;
     case LR_HAZARDS:
       if (CheckCollisionRecs(game->p.dest_rec, game->map->tiles[i].dest)) {
@@ -226,7 +242,7 @@ static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
 static void gameplay_state(Game *game, Save *s) {
   float dt = GetFrameTime();
   static float alpha = 0.0f;
-
+  update_grass_shader(&game->grass_shader);
   s->coins = game->p.coins;
   s->current_level = game->current_level;
   int key_pause = (IsKeyPressed(KEY_ESCAPE) ||

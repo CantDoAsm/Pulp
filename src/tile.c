@@ -202,7 +202,7 @@ void free_map(Map *map) {
 void draw_all_tiles(Map *map, Texture2D texture) {
   for (size_t i = 0; i < (map->width * map->height) * map->layer_count; ++i) {
     Tile current_tile = map->tiles[i];
-    if (current_tile.layer != LR_EMPTY)
+    if (current_tile.layer != LR_EMPTY && current_tile.layer != LR_PLANTS)
       DrawTexturePro(texture, current_tile.src, current_tile.dest,
                      (Vector2){0, 0}, 0, WHITE);
   }

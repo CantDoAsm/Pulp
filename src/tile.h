@@ -9,7 +9,8 @@ typedef enum {
   LR_TILES, 
   LR_COINS, 
   LR_FLAG, 
-  LR_HAZARDS, 
+  LR_HAZARDS,
+  LR_PLANTS,
   LR_EMPTY = -1,
 } layer_t;
 // clang-format on
