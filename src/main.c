@@ -7,9 +7,9 @@ int main(void) {
     }
   }
 
-  SetTraceLogLevel(LOG_WARNING);
+  // SetTraceLogLevel(LOG_WARNING);
   SetConfigFlags(FLAG_WINDOW_RESIZABLE);
-  InitWindow(1067, 600, "const char *title");
+  InitWindow(1067, 600, "pulp");
   InitAudioDevice();
   SetWindowState(FLAG_WINDOW_MAXIMIZED);
   SetTargetFPS(60);

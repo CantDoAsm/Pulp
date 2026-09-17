@@ -10,6 +10,11 @@
 #include <stdint.h>
 #include "res.h"
 #include "shader.h"
+#include "tile.h"
+
+#define BACKGROUND_COLOR \
+(Color){134, 184, 218, 255}
+
 typedef uint8_t u8;
 // clang-format on
 // TODO: Refactor level loading: done
@@ -28,6 +33,7 @@ typedef struct {
   Menu pause_menu;
   Camera2D camera;
   Texture2D sprite_sheet;
+  Texture2D background_texture;
   RenderTexture2D target;
   Font font;
   const char *active_sign_text;
@@ -77,6 +83,7 @@ bool init_game(Game *game) {
                                                 .type = MI_EXIT}}},
       .levels = levels,
       .sprite_sheet = LoadTexture(ASSET("sprites/main_sheet.png")),
+      .background_texture = LoadTexture(ASSET("sprites/main_sheet.png")),
       .camera = (Camera2D){.rotation = 0, .zoom = 4},
       .p = INIT_PLAYER,
       .map = load_map_from_file(levels[0].path),
@@ -126,22 +133,26 @@ static void apply_saved_state(Game *game, Save *s) {
 
 static void draw_game(Game *game, float alpha) {
   BeginTextureMode(game->target);
-  ClearBackground(SKYBLUE);
+  ClearBackground(BACKGROUND_COLOR);
+
+  // DrawTexture(game->background_texture,0, 0, WHITE);
 
   draw_coin_hud(&game->p, game->sprite_sheet, game->font);
 
   BeginMode2D(game->camera);
   draw_all_tiles(game->map, game->sprite_sheet);
-   BeginShaderMode(game->grass_shader.shader);
- 
-  size_t tiles_per_layer = game->map->width * game->map->height;
-  Tile *layer_tiles = &game->map->tiles[LR_PLANTS * tiles_per_layer];
-  for (size_t i = 0; i < tiles_per_layer; ++i) {
-    Tile *t = &layer_tiles[i];
-    DrawTexturePro(game->sprite_sheet, t->src, t->dest, (Vector2){0, 0}, 0.0f,
-                   WHITE);
+  if (game->map->layer_count > LR_PLANTS) {
+    BeginShaderMode(game->grass_shader.shader);
+
+    size_t tiles_per_layer = game->map->width * game->map->height;
+    Tile *layer_tiles = &game->map->tiles[LR_PLANTS * tiles_per_layer];
+    for (size_t i = 0; i < tiles_per_layer; ++i) {
+      Tile *t = &layer_tiles[i];
+      DrawTexturePro(game->sprite_sheet, t->src, t->dest, (Vector2){0, 0}, 0.0f,
+                     WHITE);
+    }
+    EndShaderMode();
   }
-  EndShaderMode();
   draw_player(game->p);
   if (game->active_sign_text) {
     draw_sign_text_box(game->active_sign_text, &game->p, 4, 12, game->font);
@@ -165,8 +176,8 @@ static void draw_game(Game *game, float alpha) {
 
   Rectangle src = {0, 0, (float)game->target.texture.width,
                    -(float)game->target.texture.height};
-  Rectangle dst = {(GetScreenWidth() - draw_w) / 2.0f,
-                   (GetScreenHeight() - draw_h) / 2.0f, draw_w, draw_h};
+  Rectangle dst = {((float)GetScreenWidth() - draw_w) / 2.0f,
+                   ((float)GetScreenHeight() - draw_h) / 2.0f, draw_w, draw_h};
 
   DrawTexturePro(game->target.texture, src, dst, (Vector2){0, 0}, 0, WHITE);
   DrawTexturePro(game->target.texture, src, dst, (Vector2){0, 0}, 0, WHITE);

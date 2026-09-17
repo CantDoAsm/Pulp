@@ -2,6 +2,7 @@
 #include "res.h"
 #include <math.h>
 #include <raylib.h>
+
 void update_camera(Camera2D *cam, Rectangle target, float dt) {
   Vector2 target_pos = {target.x + target.width / 2.0f,
                         target.y + target.height / 2.0f};

@@ -70,13 +70,13 @@ static void draw_text_box_lines(const char *message, Vector2 box_position,
 
 void draw_coin_hud(const Player *player, const Texture2D sprite_sheet,
                    const Font font) {
-  Rectangle coin_ui = {4, 4, 128, 128};
+  Rectangle coin_ui = {4, 4, 256, 128};
   DrawRectangleRounded(coin_ui, 0.25f, 4, Fade(BLACK, 0.4f));
   Rectangle coin_icon_src = {192, 0, 16, 16};
   Rectangle coin_icon_dst = {8, 6, 128, 128};
   DrawTexturePro(sprite_sheet, coin_icon_src, coin_icon_dst, (Vector2){0, 0}, 0,
                  WHITE);
-  DrawTextEx(font, TextFormat("%d", player->coins), (Vector2){30, 8}, 48, 1.0f,
+  DrawTextEx(font, TextFormat("%d", player->coins), (Vector2){160, 48}, 48, 1.0f,
              GOLD);
 }
 
