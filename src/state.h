@@ -17,6 +17,8 @@ typedef enum {
   GS_FADE_IN,
   GS_LOAD_LEVEL,
   GS_FADE_OUT,
+  GS_OVER_FADE_OUT,
+  GS_OVER_FADE_IN
 } Gameplay_State;
 void run_game(void);
 #endif

@@ -65,7 +65,6 @@ void update_menu(Menu *m, MenuItemArg *arg, Save *s, Player *p,
       p->dest_rec.x = starting_pos.x;
       p->dest_rec.y = starting_pos.y;
       *arg->state = ST_GAMEPLAY;
-
       break;
     default:
       puts("don't know what to do");
@@ -96,19 +95,11 @@ void draw_menu(Menu m, const char *title) {
   }
 }
 
-void exit_action(state_t *st) {
-  (void)st; // silence compiler
-}
-void continue_action(bool *is_paused) {
-  if (is_paused) {
-    *is_paused = false;
-  }
-}
 void main_menu_state(state_t *current_state, Menu *main_menu, Save *s,
-                    bool *should_close) {
+                     bool *should_close) {
   Menu *active_menu = main_menu;
-  MenuItemArg arg = {.state = current_state, .is_paused = 0,
-                     .should_close = should_close};
+  MenuItemArg arg = {
+      .state = current_state, .is_paused = 0, .should_close = should_close};
 
   if (s->slot == 0) {
     active_menu = &save_menu;

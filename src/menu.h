@@ -36,8 +36,5 @@ void update_menu(Menu *m, MenuItemArg *arg, Save *s, Player *p,
                  Vector2 starting_pos);
 void draw_menu(Menu m, const char *title);
 void main_menu_state(state_t *current_state, Menu *main_menu, Save *s,
-                    bool *should_close);
-void start_action(state_t *current_state);
-void exit_action(state_t *current_state);
-void continue_action(bool *is_paused);
+                     bool *should_close);
 #endif

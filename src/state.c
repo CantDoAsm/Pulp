@@ -13,7 +13,7 @@
 typedef uint8_t u8;
 // clang-format on
 // TODO: [x] Refactor level loading
-// TODO  []  Decouple Rendering
+// TODO  [x]  Decouple Rendering
 void free_game(Game *game);
 
 bool init_game(Game *game) {

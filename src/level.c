@@ -1,8 +1,9 @@
 #include "level.h"
 #include "save.h"
 #include <raylib.h>
+#define FADE_SPEED 300.0f
 void fade_out(float *alpha, float dt, Gameplay_State *gs) {
-  *alpha += 300.0f * dt;
+  *alpha += FADE_SPEED * dt;
   if (*alpha >= 255) {
     *alpha = 255;
     *gs = GS_LOAD_LEVEL;
@@ -24,7 +25,7 @@ void next_level(int *current_level, Map **current_map, Level *levels,
   *gs = GS_FADE_IN;
 }
 void fade_in(float *alpha, float dt, Gameplay_State *gs) {
-  *alpha -= 300.0f * dt;
+  *alpha -= FADE_SPEED * dt;
   if (*alpha <= 0.0f) {
     *alpha = 0;
     *gs = GS_NORMAL;

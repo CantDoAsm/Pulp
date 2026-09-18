@@ -1,8 +1,9 @@
 #include "shader.h"
 #include <raylib.h>
+#include "asset.h"
 void init_grass_shader(GrassShader *shader) {
   shader->shader =
-      LoadShader("./src/shaders/grass.vert", "./src/shaders/grass.frag");
+      LoadShader(ASSET("/shaders/grass.vert"), ASSET("shaders/grass.frag"));
 
   shader->time_loc = GetShaderLocation(shader->shader, "time");
   shader->str_loc = GetShaderLocation(shader->shader, "wind_strength");
