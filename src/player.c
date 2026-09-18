@@ -136,7 +136,7 @@ void apply_collision_y(Player *p, Rectangle rec) {
     p->vel.y = 0;
   }
 }
-void draw_player_pro(Player *p, float dt) {
+void update_player_animation(Player *p, float dt) {
   const int frame_width = 16;
   const int frame_height = 16;
   bool jumping = fabsf(p->vel.y) > 0.01f;
@@ -168,10 +168,10 @@ void draw_player_pro(Player *p, float dt) {
                            (float)frame_width, (float)frame_height};
 }
 
-void apply_dash(Player *p) {
+void apply_dash(Player *p, float dt) {
   bool can_dash = (p->cooldown <= 0);
   if (p->cooldown > 0)
-    p->cooldown -= GetFrameTime();
+    p->cooldown -= dt;
   else if (p->cooldown < 0)
     p->cooldown = 0;
 
@@ -187,7 +187,7 @@ void apply_dash(Player *p) {
   if (p->is_dashing) {
     p->vel.x = (float)p->direction * PLAYER_DASH_SPEED;
     p->vel.y = 0;
-    p->dash_time -= GetFrameTime();
+    p->dash_time -= dt;
     if (p->dash_time <= 0.0f) {
       p->is_dashing = false;
       p->vel.x = 0.0f;

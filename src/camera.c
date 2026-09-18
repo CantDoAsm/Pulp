@@ -2,7 +2,9 @@
 #include "res.h"
 #include <math.h>
 #include <raylib.h>
-
+// clamp vals: x: 160, y:300
+#define MIN_X 160
+#define MAX_Y 300
 void update_camera(Camera2D *cam, Rectangle target, float dt) {
   Vector2 target_pos = {target.x + target.width / 2.0f,
                         target.y + target.height / 2.0f};
@@ -21,4 +23,11 @@ void update_camera(Camera2D *cam, Rectangle target, float dt) {
 
   cam->offset.x = (float)INTERNAL_WIDTH / 2.0f;
   cam->offset.y = (float)INTERNAL_HEIGHT / 2.0f;
+  // clamp values to map borders
+  if (cam->target.x <= MIN_X) {
+    cam->target.x = MIN_X;
+  }
+  if (cam->target.y >= MAX_Y) {
+    cam->target.y = MAX_Y;
+  }
 }

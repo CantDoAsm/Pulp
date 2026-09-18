@@ -1,43 +1,21 @@
 // clang-format off
 #include "asset.h"
-#include "camera.h"
 #include "coin.h"
-#include "hud.h"
 #include "level.h"
 #include <raylib.h>
 #include <stdlib.h>
-#include <math.h>
 #include <stdint.h>
 #include "res.h"
-#include "shader.h"
-#include "tile.h"
-
+#include "render.h"
 #define BACKGROUND_COLOR \
-(Color){134, 184, 218, 255}
+(Color){134, 184, 248, 255}
 
 typedef uint8_t u8;
 // clang-format on
-// TODO: Refactor level loading: done
-typedef struct {
-  bool is_paused;
-  bool save_loaded;
-  bool should_close;
-  GrassShader grass_shader;
-  Player p;
-  Map *map;
-  int current_level;
-  Level *levels;
-  Gameplay_State gs;
-  state_t state;
-  Menu main_menu;
-  Menu pause_menu;
-  Camera2D camera;
-  Texture2D sprite_sheet;
-  Texture2D background_texture;
-  RenderTexture2D target;
-  Font font;
-  const char *active_sign_text;
-} Game;
+// TODO: [x] Refactor level loading
+// TODO  []  Decouple Rendering
+void free_game(Game *game);
+
 bool init_game(Game *game) {
   Level *levels = malloc(sizeof(Level) * 4);
   if (!levels) {
@@ -55,6 +33,7 @@ bool init_game(Game *game) {
   levels[3] =
       (Level){.starting_pos = (Vector2){3, 3}, .path = ASSET("maps/four.map")};
   *game = (Game){
+      .alpha = 0,
       .current_level = 0,
       .state = ST_MAIN_MENU,
       .gs = GS_NORMAL,
@@ -83,7 +62,7 @@ bool init_game(Game *game) {
                                                 .type = MI_EXIT}}},
       .levels = levels,
       .sprite_sheet = LoadTexture(ASSET("sprites/main_sheet.png")),
-      .background_texture = LoadTexture(ASSET("sprites/main_sheet.png")),
+      .background_texture = LoadTexture(ASSET("sprites/background.png")),
       .camera = (Camera2D){.rotation = 0, .zoom = 4},
       .p = INIT_PLAYER,
       .map = load_map_from_file(levels[0].path),
@@ -102,16 +81,32 @@ bool init_game(Game *game) {
   game->target = LoadRenderTexture(INTERNAL_WIDTH, INTERNAL_HEIGHT);
   SetTextureFilter(game->target.texture, TEXTURE_FILTER_POINT);
 
+  if (!game->map || !IsTextureValid(game->sprite_sheet) ||
+      !IsTextureValid(game->background_texture) ||
+      !IsTextureValid(game->p.texture) ||
+      !IsTextureValid(game->p.walk_texture) ||
+      !IsTextureValid(game->p.jump_texture) ||
+      !IsTextureValid(game->p.dash_texture) ||
+      !IsTextureValid(game->target.texture)) {
+    fprintf(stderr, "Game resource initialisation failed\n");
+    free_game(game);
+    return false;
+  }
+
   return true;
 }
 void free_game(Game *game) {
   free_map(game->map);
   free(game->levels);
   UnloadTexture(game->sprite_sheet);
+  UnloadTexture(game->background_texture);
   UnloadTexture(game->p.texture);
   UnloadTexture(game->p.dash_texture);
   UnloadTexture(game->p.jump_texture);
   UnloadTexture(game->p.walk_texture);
+  UnloadSound(game->p.jump_sound);
+  UnloadSound(game->p.coin_sound);
+  UnloadShader(game->grass_shader.shader);
   UnloadFont(game->font);
   UnloadRenderTexture(game->target);
 }
@@ -131,61 +126,6 @@ static void apply_saved_state(Game *game, Save *s) {
   }
 }
 
-static void draw_game(Game *game, float alpha) {
-  BeginTextureMode(game->target);
-  ClearBackground(BACKGROUND_COLOR);
-
-  // DrawTexture(game->background_texture,0, 0, WHITE);
-
-  draw_coin_hud(&game->p, game->sprite_sheet, game->font);
-
-  BeginMode2D(game->camera);
-  draw_all_tiles(game->map, game->sprite_sheet);
-  if (game->map->layer_count > LR_PLANTS) {
-    BeginShaderMode(game->grass_shader.shader);
-
-    size_t tiles_per_layer = game->map->width * game->map->height;
-    Tile *layer_tiles = &game->map->tiles[LR_PLANTS * tiles_per_layer];
-    for (size_t i = 0; i < tiles_per_layer; ++i) {
-      Tile *t = &layer_tiles[i];
-      DrawTexturePro(game->sprite_sheet, t->src, t->dest, (Vector2){0, 0}, 0.0f,
-                     WHITE);
-    }
-    EndShaderMode();
-  }
-  draw_player(game->p);
-  if (game->active_sign_text) {
-    draw_sign_text_box(game->active_sign_text, &game->p, 4, 12, game->font);
-  }
-  EndMode2D();
-
-  DrawRectangleRec(
-      (Rectangle){0, 0, (float)INTERNAL_WIDTH, (float)INTERNAL_HEIGHT},
-      (Color){0, 0, 0, (u8)alpha});
-
-  EndTextureMode();
-
-  BeginDrawing();
-  ClearBackground(BLACK);
-  float scale_x = (float)GetScreenWidth() / INTERNAL_WIDTH;
-  float scale_y = (float)GetScreenHeight() / INTERNAL_HEIGHT;
-  float scale = fmaxf(scale_x, scale_y);
-
-  float draw_w = INTERNAL_WIDTH * scale;
-  float draw_h = INTERNAL_HEIGHT * scale;
-
-  Rectangle src = {0, 0, (float)game->target.texture.width,
-                   -(float)game->target.texture.height};
-  Rectangle dst = {((float)GetScreenWidth() - draw_w) / 2.0f,
-                   ((float)GetScreenHeight() - draw_h) / 2.0f, draw_w, draw_h};
-
-  DrawTexturePro(game->target.texture, src, dst, (Vector2){0, 0}, 0, WHITE);
-  DrawTexturePro(game->target.texture, src, dst, (Vector2){0, 0}, 0, WHITE);
-
-  draw_pause_overlay(&game->pause_menu, game->is_paused);
-
-  EndDrawing();
-}
 static const MapObj *get_colliding_message_object(const Map *map,
                                                   Rectangle player_rec) {
   for (size_t i = 0; i < map->object_count; ++i) {
@@ -201,7 +141,7 @@ static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
     game->state = ST_LOSS;
   }
   // update shader uniforms
-  apply_dash(&game->p);
+  apply_dash(&game->p, dt);
   apply_gravity(&game->p, dt);
   apply_velocity_x(&game->p, dt);
   game->p.left_col = 0;
@@ -247,13 +187,12 @@ static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
       apply_collision_y(&game->p, game->map->tiles[i].dest);
   }
   update_camera(&game->camera, game->p.dest_rec, dt);
-  draw_player_pro(&game->p, dt);
+  update_player_animation(&game->p, dt);
   move_player(&game->p, dt);
 }
 static void gameplay_state(Game *game, Save *s) {
   float dt = GetFrameTime();
-  static float alpha = 0.0f;
-  update_grass_shader(&game->grass_shader);
+  update_grass_shader(&game->grass_shader, dt);
   s->coins = game->p.coins;
   s->current_level = game->current_level;
   int key_pause = (IsKeyPressed(KEY_ESCAPE) ||
@@ -270,10 +209,10 @@ static void gameplay_state(Game *game, Save *s) {
   } else {
     switch (game->gs) {
     case GS_FADE_IN:
-      fade_in(&alpha, dt, &game->gs);
+      fade_in(&game->alpha, dt, &game->gs);
       break;
     case GS_FADE_OUT:
-      fade_out(&alpha, dt, &game->gs);
+      fade_out(&game->alpha, dt, &game->gs);
       break;
     case GS_LOAD_LEVEL:
       next_level(&game->current_level, &game->map, game->levels, &game->gs,
@@ -287,7 +226,7 @@ static void gameplay_state(Game *game, Save *s) {
       return;
     }
   }
-  draw_game(game, alpha);
+  draw_game(game);
 }
 static void loss_state(Game *game, Menu *loss_menu, Save *s) {
   MenuItemArg arg = {.is_paused = &game->is_paused,

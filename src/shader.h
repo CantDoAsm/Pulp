@@ -16,5 +16,5 @@ typedef struct {
   float speed;
 } GrassShader;
 void init_grass_shader(GrassShader *shader);
-void update_grass_shader(GrassShader *shader);
+void update_grass_shader(GrassShader *shader, float dt);
 #endif

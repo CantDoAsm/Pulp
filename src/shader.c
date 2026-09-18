@@ -13,8 +13,8 @@ void init_grass_shader(GrassShader *shader) {
   shader->speed = 2.0f;
   shader->time = 0;
 }
-void update_grass_shader(GrassShader *shader) {
-  shader->time += GetFrameTime();
+void update_grass_shader(GrassShader *shader, float dt) {
+  shader->time += dt;
   SetShaderValue(shader->shader, shader->time_loc, &shader->time,
                  SHADER_UNIFORM_FLOAT);
   SetShaderValue(shader->shader, shader->str_loc, &shader->strength,
