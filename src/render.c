@@ -33,7 +33,7 @@ void draw_game(Game *game) {
   // Player
   draw_player(game->p);
   if (game->active_sign_text) {
-    draw_sign_text_box(game->active_sign_text, &game->p, 4, 12, game->font);
+    draw_sign_text_box(game->active_sign_text, &game->p, 4, 16, game->font);
   }
   EndMode2D();
 

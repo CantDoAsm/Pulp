@@ -1,5 +1,6 @@
 #include "hud.h"
 #include "state.h"
+#include <math.h>
 #include <string.h>
 
 #define TEXTBOX_FONT_SIZE 32
@@ -87,6 +88,8 @@ void draw_sign_text_box(const char *message, const Player *player, int padding,
   const float line_height = (float)font_size + 2.0f;
   Vector2 box_position = {(float)player->dest_rec.x + 8.0f,
                           (float)player->dest_rec.y - 28.0f};
+  box_position.x = floorf(box_position.x);
+  box_position.y = floorf(box_position.y);
   Rectangle box_rec = {(float)box_position.x - (float)padding,
                        (float)box_position.y - (float)padding,
                        max_width + (float)(padding * 2),

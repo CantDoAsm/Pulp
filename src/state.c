@@ -67,7 +67,7 @@ bool init_game(Game *game) {
       .camera = (Camera2D){.rotation = 0, .zoom = 4},
       .p = INIT_PLAYER,
       .map = load_map_from_file(levels[0].path),
-      .font = GetFontDefault(),
+      .font = LoadFont(ASSET("fonts/font.fnt")),
 
       .active_sign_text = NULL,
   };
@@ -88,6 +88,7 @@ bool init_game(Game *game) {
       !IsTextureValid(game->p.walk_texture) ||
       !IsTextureValid(game->p.jump_texture) ||
       !IsTextureValid(game->p.dash_texture) ||
+      !IsTextureValid(game->font.texture) ||
       !IsTextureValid(game->target.texture)) {
     fprintf(stderr, "Game resource initialisation failed\n");
     free_game(game);
