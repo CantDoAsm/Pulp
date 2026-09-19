@@ -17,6 +17,7 @@ typedef enum {
 } menu_item_t;
 typedef struct {
   state_t *state;
+  Gameplay_State *gs;
   bool *is_paused;
   bool *should_close;
 } MenuItemArg;

@@ -64,7 +64,11 @@ void update_menu(Menu *m, MenuItemArg *arg, Save *s, Player *p,
       }
       p->dest_rec.x = starting_pos.x;
       p->dest_rec.y = starting_pos.y;
-      *arg->state = ST_GAMEPLAY;
+      if (arg && arg->gs) {
+        *arg->gs = GS_OVER_FADE_IN;
+      } else if (arg && arg->state) {
+        *arg->state = ST_GAMEPLAY;
+      }
       break;
     default:
       puts("don't know what to do");

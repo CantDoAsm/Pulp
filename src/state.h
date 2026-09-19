@@ -9,7 +9,6 @@ typedef struct Menu Menu;
 typedef enum {
   ST_MAIN_MENU,
   ST_GAMEPLAY,
-  ST_LOSS,
   //
 } state_t;
 typedef enum {
@@ -18,7 +17,8 @@ typedef enum {
   GS_LOAD_LEVEL,
   GS_FADE_OUT,
   GS_OVER_FADE_OUT,
-  GS_OVER_FADE_IN
+  GS_OVER_FADE_IN,
+  GS_LOSS
 } Gameplay_State;
 void run_game(void);
 #endif

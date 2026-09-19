@@ -20,6 +20,7 @@ typedef struct {
   state_t state;
   Menu main_menu;
   Menu pause_menu;
+  Menu loss_menu;
   Camera2D camera;
   Texture2D sprite_sheet;
   Texture2D background_texture;

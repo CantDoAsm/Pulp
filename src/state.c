@@ -2,6 +2,7 @@
 #include "asset.h"
 #include "coin.h"
 #include "level.h"
+#include "over.h"
 #include <raylib.h>
 #include <stdlib.h>
 #include <stdint.h>
@@ -136,9 +137,27 @@ static const MapObj *get_colliding_message_object(const Map *map,
   }
   return NULL;
 }
+static Rectangle get_hazard_collision_rec(const Tile *tile) {
+  Rectangle collision = tile->dest;
+  int sprite_index = (int)(tile->src.x / SPR_SIZE);
+
+  switch (sprite_index) {
+  case 15:
+    collision.y += 10;
+    collision.height = 6;
+    break;
+  case 16:
+    collision.y += 8;
+    collision.height = 8;
+    break;
+  default:
+    break;
+  }
+  return collision;
+}
 static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
   if (game->p.dest_rec.y >= 1000) {
-    game->state = ST_LOSS;
+    game->gs = GS_OVER_FADE_OUT;
   }
   // update shader uniforms
   apply_dash(&game->p, dt);
@@ -166,8 +185,9 @@ static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
     case LR_PLANTS:
       break;
     case LR_HAZARDS:
-      if (CheckCollisionRecs(game->p.dest_rec, game->map->tiles[i].dest)) {
-        game->state = ST_LOSS;
+      if (CheckCollisionRecs(
+              game->p.dest_rec, get_hazard_collision_rec(&game->map->tiles[i]))) {
+        game->gs = GS_OVER_FADE_OUT;
       }
       break;
     }
@@ -214,6 +234,19 @@ static void gameplay_state(Game *game, Save *s) {
     case GS_FADE_OUT:
       fade_out(&game->alpha, dt, &game->gs);
       break;
+    case GS_OVER_FADE_OUT:
+      loss_fade_out(&game->alpha, dt, &game->gs);
+      break;
+    case GS_OVER_FADE_IN:
+      loss_fade_in(&game->alpha, dt, &game->gs);
+      break;
+    case GS_LOSS: {
+      MenuItemArg arg = {.gs = &game->gs,
+                         .should_close = &game->should_close};
+      update_menu(&game->loss_menu, &arg, s, &game->p,
+                  game->levels[game->current_level].starting_pos);
+      break;
+    }
     case GS_LOAD_LEVEL:
       next_level(&game->current_level, &game->map, game->levels, &game->gs,
                  &game->p, s);
@@ -226,17 +259,13 @@ static void gameplay_state(Game *game, Save *s) {
       return;
     }
   }
-  draw_game(game);
-}
-static void loss_state(Game *game, Menu *loss_menu, Save *s) {
-  MenuItemArg arg = {.is_paused = &game->is_paused,
-                     .state = &game->state,
-                     .should_close = &game->should_close};
-  update_menu(loss_menu, &arg, s, &game->p,
-              game->levels[game->current_level].starting_pos);
-  BeginDrawing();
-  draw_menu(*loss_menu, "GAME OVER");
-  EndDrawing();
+  if (game->gs == GS_LOSS) {
+    BeginDrawing();
+    draw_menu(game->loss_menu, "GAME OVER");
+    EndDrawing();
+  } else {
+    draw_game(game);
+  }
 }
 void run_game(void) {
   Game game;
@@ -245,7 +274,7 @@ void run_game(void) {
     return;
   }
   Save s = {0};
-  Menu loss_menu = {
+  game.loss_menu = (Menu){
       .index = 0,
       .item_count = 2,
       .font_size = 64,
@@ -256,6 +285,10 @@ void run_game(void) {
     switch (game.state) {
     case ST_MAIN_MENU:
       main_menu_state(&game.state, &game.main_menu, &s, &game.should_close);
+      if (game.state == ST_GAMEPLAY) {
+        game.alpha = 0;
+        game.gs = GS_NORMAL;
+      }
       break;
     case ST_GAMEPLAY:
       if (!game.save_loaded && s.slot != 0) {
@@ -263,9 +296,6 @@ void run_game(void) {
         game.save_loaded = true;
       }
       gameplay_state(&game, &s);
-      break;
-    case ST_LOSS:
-      loss_state(&game, &loss_menu, &s);
       break;
     default:
       fprintf(stderr, "Invalid game state '%d' ", game.state);

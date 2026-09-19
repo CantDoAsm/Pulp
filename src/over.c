@@ -1,15 +1,17 @@
 #include "over.h"
 #include "state.h"
 #define FADE_SPEED 300.0f
-void loss_fade_out(float *alpha, float dt, state_t *state) {
-  while (*alpha >= 255) {
-    *alpha += FADE_SPEED * dt;
+void loss_fade_out(float *alpha, float dt, Gameplay_State *gs) {
+  *alpha += FADE_SPEED * dt;
+  if (*alpha >= 255) {
+    *alpha = 255;
+    *gs = GS_LOSS;
   }
-  *state = ST_LOSS;
 }
-void loss_fade_in(float *alpha, float dt, state_t *state) {
-  while (*alpha <= 255) {
-    *alpha -= FADE_SPEED * dt;
+void loss_fade_in(float *alpha, float dt, Gameplay_State *gs) {
+  *alpha -= FADE_SPEED * dt;
+  if (*alpha <= 0) {
+    *alpha = 0;
+    *gs = GS_NORMAL;
   }
-  *state = ST_GAMEPLAY;
 }
