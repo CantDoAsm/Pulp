@@ -4,9 +4,9 @@
 #include <raylib.h>
 #include <stdbool.h>
 #define GRAVITY 2000.0f
-#define PLAYER_DASH_TIME 0.15f
+#define PLAYER_DASH_TIME 0.25f
 #define PLAYER_DASH_COOLDOWN 0.5f
-#define PLAYER_DASH_SPEED 400.0f
+#define PLAYER_DASH_SPEED 250.0f
 
 #define INIT_PLAYER                                                            \
   (Player) {                                                                   \

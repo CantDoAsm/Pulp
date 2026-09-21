@@ -1,11 +1,10 @@
 # Compiler and flags
 CC = gcc
-CRELEASEFLAGS= -O3 -s -Wall -Wextra -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fPIE -pie -Wl,-z,relro,-z,now   
-CDBFLAGS = -Wall -Wextra -Wshadow -Wconversion -Wstrict-prototypes -Wundef -Og -ggdb3
+CRELEASEFLAGS= -O3 -s -Wall -Wextira -D_FORTIFY_SOURCE=2 -fstack-protector-strong -fPIE -pie -Wl,-z,relro,-z,now   
+CDBFLAGS = -Wall -Wextra -Wshadow -Wconversion -Wstrict-prototypes -Wundef -Og -ggdb3 -I../vendor/raylib/include/
 #CFLAGS += $(CRELEASEFLAGS)
 CFLAGS += $(CDBFLAGS)
-LDFLAGS = -lraylib -lm
-LDFLAGS += $(LDDBFLAGS)
+LDFLAGS = ../vendor/raylib/lib/libraylib.a -lm -ldl -lpthread -lX11
 
 TARGET = main
 SRCDIR = ../src

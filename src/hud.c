@@ -77,8 +77,8 @@ void draw_coin_hud(const Player *player, const Texture2D sprite_sheet,
   Rectangle coin_icon_dst = {8, 6, 128, 128};
   DrawTexturePro(sprite_sheet, coin_icon_src, coin_icon_dst, (Vector2){0, 0}, 0,
                  WHITE);
-  DrawTextEx(font, TextFormat("%d", player->coins), (Vector2){160, 48}, 48, 1.0f,
-             GOLD);
+  DrawTextEx(font, TextFormat("%d", player->coins), (Vector2){160, 40}, 64,
+             1.0f, GOLD);
 }
 
 void draw_sign_text_box(const char *message, const Player *player, int padding,
