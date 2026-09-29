@@ -20,12 +20,16 @@ typedef struct {
   state_t state;
   Menu main_menu;
   Menu pause_menu;
+  Menu save_menu;
   Menu loss_menu;
   Camera2D camera;
   Texture2D sprite_sheet;
   Texture2D background_texture;
+  Texture2D menu_background;
   RenderTexture2D target;
   Font font;
   const char *active_sign_text;
 } Game;
+bool init_game(Game *game);
+void free_game(Game *game);
 #endif

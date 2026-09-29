@@ -102,8 +102,29 @@ void draw_sign_text_box(const char *message, const Player *player, int padding,
                       font);
 }
 
-void draw_pause_overlay(const Menu *pause_menu, bool is_paused) {
+void draw_pause_overlay(const Menu *pause_menu, Font font, bool is_paused) {
   if (!is_paused)
     return;
-  draw_menu(*pause_menu, "PAUSED");
+  const char *title = "PAUSED";
+  Color color = BLACK;
+  int title_font_size = 180;
+  ClearBackground(BLACK);
+  Vector2 title_width = MeasureTextEx(font, title, title_font_size, 1);
+  DrawTextEx(font, title,
+             (Vector2){((float)GetScreenWidth() / 2) - (title_width.x) / 2},
+             title_font_size, 6, WHITE);
+  for (int i = 0; i < pause_menu->item_count; ++i) {
+    if (pause_menu->index == i) {
+      color = BLUE;
+    } else {
+      color = DARKBLUE;
+    }
+    int item_width =
+        MeasureText(pause_menu->items[i].text, pause_menu->font_size);
+    int item_x = (GetScreenWidth() / 2) - (item_width / 2);
+    int item_y = (GetScreenHeight() / 2) + (i * pause_menu->font_size);
+    DrawTextEx(font, pause_menu->items[i].text,
+               (Vector2){(float)item_x, (float)item_y}, pause_menu->font_size,
+               1, color);
+  }
 }

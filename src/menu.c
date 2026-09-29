@@ -1,19 +1,17 @@
 #include "menu.h"
 #include "player.h"
+#include "res.h"
 #include "save.h"
 #include "state.h"
 #include <raylib.h>
 #include <stddef.h>
 #include <stdlib.h>
-Menu save_menu = {
-    .font_size = 32,
-    .index = 0,
-    .item_count = 4,
-    .items = {
-        (MenuItem){.text = "SLOT ONE", .color = WHITE, .type = MI_SLOT_ONE},
-        (MenuItem){.text = "SLOT TWO", .color = WHITE, .type = MI_SLOT_TWO},
-        (MenuItem){.text = "SLOT THREE", .color = WHITE, .type = MI_SLOT_THREE},
-        (MenuItem){.text = "EXIT", .color = WHITE, .type = MI_EXIT}}};
+#define TITLE_SIZE 180
+#define ITEM_SIZE 80
+#define TARGET_RES_RECT                                                        \
+  (Rectangle) { 0, 0, INTERNAL_WIDTH, INTERNAL_HEIGHT }
+#define CUR_RES_RECT                                                           \
+  (Rectangle) { 0, 0, (float)GetScreenWidth(), (float)GetScreenHeight() }
 void update_menu(Menu *m, MenuItemArg *arg, Save *s, Player *p,
                  Vector2 starting_pos) {
   int gamepad_next = (GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_Y) >= 0.5f ||
@@ -76,41 +74,29 @@ void update_menu(Menu *m, MenuItemArg *arg, Save *s, Player *p,
     }
   }
 }
-void draw_menu(Menu m, const char *title) {
+void draw_menu(Menu m, Font font, Texture2D background, const char *title) {
   Color color = BLACK;
-  int title_font_size = 80;
+  float title_font_size = TITLE_SIZE;
   ClearBackground(BLACK);
-
-  int title_width = MeasureText(title, title_font_size);
-  DrawText(title, (GetScreenWidth() / 2) - (title_width / 2),
-           (GetScreenHeight() / 6) - title_font_size, title_font_size,
-           RAYWHITE);
-
+  DrawTexturePro(background, TARGET_RES_RECT, CUR_RES_RECT, (Vector2){0, 0}, 0,
+                 WHITE);
+  Vector2 title_width = MeasureTextEx(font, title, title_font_size, 1);
+  DrawTextEx(font, title,
+             (Vector2){((float)GetScreenWidth() / 2) - (title_width.x / 2),
+                       ((float)GetScreenHeight() / 6) - (title_width.y / 2)},
+             title_font_size, 1, WHITE);
   for (int i = 0; i < m.item_count; ++i) {
     if (m.index == i) {
-      color = BLUE;
+      color = WHITE;
     } else {
-      color = DARKBLUE;
+      color = DARKGRAY;
     }
-    int item_width = MeasureText(m.items[i].text, m.font_size);
-    int item_x = (GetScreenWidth() / 2) - (item_width / 2);
-    int item_y = (GetScreenHeight() / 2) + (i * m.font_size);
-    DrawText(m.items[i].text, item_x, item_y, m.font_size, color);
+    Vector2 item_width =
+        MeasureTextEx(font, m.items[i].text, (float)m.font_size, 1);
+    float item_x = ((float)GetScreenWidth() / 2.0f) - (item_width.x / 2.0f);
+    float item_y =
+        ((float)GetScreenHeight() / 2.0f) + ((float)i * (float)m.font_size);
+    DrawTextEx(font, m.items[i].text, (Vector2){(float)item_x, (float)item_y},
+               (float)m.font_size, 1, color);
   }
-}
-
-void main_menu_state(state_t *current_state, Menu *main_menu, Save *s,
-                     bool *should_close) {
-  Menu *active_menu = main_menu;
-  MenuItemArg arg = {
-      .state = current_state, .is_paused = 0, .should_close = should_close};
-
-  if (s->slot == 0) {
-    active_menu = &save_menu;
-  }
-
-  update_menu(active_menu, &arg, s, NULL, (Vector2){0, 0});
-  BeginDrawing();
-  draw_menu(*active_menu, s->slot == 0 ? "SELECT SAVE" : "GAME");
-  EndDrawing();
 }

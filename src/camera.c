@@ -19,7 +19,7 @@ void update_camera(Camera2D *cam, Rectangle target, float dt) {
   cam->target.y += dy * lerp_factor;
 
   cam->target.x = floorf(cam->target.x * cam->zoom) / cam->zoom;
-  cam->target.y = floorf(cam->target.y * cam->zoom) / cam->zoom;
+  cam->target.y = (floorf(cam->target.y * cam->zoom) / cam->zoom);
 
   cam->offset.x = (float)INTERNAL_WIDTH / 2.0f;
   cam->offset.y = (float)INTERNAL_HEIGHT / 2.0f;

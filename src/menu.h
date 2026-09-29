@@ -6,6 +6,9 @@
 #include "state.h"
 #include <raylib.h>
 #include <stdbool.h>
+
+// forward declaring game struct
+
 typedef enum {
   MI_START,
   MI_EXIT,
@@ -35,7 +38,5 @@ typedef struct Menu {
 } Menu;
 void update_menu(Menu *m, MenuItemArg *arg, Save *s, Player *p,
                  Vector2 starting_pos);
-void draw_menu(Menu m, const char *title);
-void main_menu_state(state_t *current_state, Menu *main_menu, Save *s,
-                     bool *should_close);
+void draw_menu(Menu m, Font font, Texture2D background, const char *title);
 #endif

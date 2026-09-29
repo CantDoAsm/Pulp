@@ -7,7 +7,7 @@ int main(void) {
     }
   }
 
-  // SetTraceLogLevel(LOG_WARNING);
+  SetTraceLogLevel(LOG_WARNING);
   SetConfigFlags(FLAG_WINDOW_RESIZABLE);
   InitWindow(1067, 600, "pulp");
   InitAudioDevice();

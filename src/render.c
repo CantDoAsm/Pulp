@@ -59,7 +59,7 @@ void draw_game(Game *game) {
 
   DrawTexturePro(game->target.texture, src, dst, (Vector2){0, 0}, 0, WHITE);
 
-  draw_pause_overlay(&game->pause_menu, game->is_paused);
+  draw_pause_overlay(&game->pause_menu, game->font, game->is_paused);
 
   EndDrawing();
 }
