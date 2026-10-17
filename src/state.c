@@ -2,15 +2,17 @@
 #include "coin.h"
 #include "level.h"
 #include "over.h"
+#include <raylib.h>
 #include <stdint.h>
 #include "render.h"
 #include "game.h"
+#include "tile.h"
 typedef uint8_t u8;
 // clang-format on
 // TODO: [x] Refactor level loading
 // TODO: [x] Decouple Rendering
-// TODO: [ ] Re-design menus
-
+// TODO: [x] Re-design menus
+// TODO: [ ] Improve Level design
 static void main_menu_state(Game *game, Save *s) {
   Menu *active_menu = &game->main_menu;
   MenuItemArg arg = {.state = &game->state,
@@ -86,24 +88,32 @@ static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
   for (size_t i = 0;
        i < (game->map->width * game->map->height) * game->map->layer_count;
        ++i) {
-    switch (game->map->tiles[i].layer) {
+    Tile *cur_tile = &game->map->tiles[i];
+    switch (cur_tile->layer) {
+
     case LR_FLAG:
-      if (CheckCollisionRecs(game->p.dest_rec, game->map->tiles[i].dest)) {
+      if (CheckCollisionRecs(game->p.dest_rec, cur_tile->dest)) {
         *state = GS_FADE_OUT;
       }
       break;
     case LR_COINS:
-      apply_coin_player_collision(&game->p, &game->map->tiles[i]);
+      apply_coin_player_collision(&game->p, cur_tile);
       break;
     case LR_TILES:
-      apply_collision_x(&game->p, game->map->tiles[i].dest);
+      apply_collision_x(&game->p, cur_tile->dest);
+      break;
+    case LR_CHECKPT:
+      if (CheckCollisionRecs(cur_tile->dest, game->p.dest_rec)) {
+        game->levels[game->current_level].starting_pos =
+            (Vector2){cur_tile->dest.x, cur_tile->dest.y};
+      }
       break;
     case LR_EMPTY:
     case LR_PLANTS:
       break;
     case LR_HAZARDS:
       if (CheckCollisionRecs(game->p.dest_rec,
-                             get_hazard_collision_rec(&game->map->tiles[i]))) {
+                             get_hazard_collision_rec(cur_tile))) {
         game->gs = GS_OVER_FADE_OUT;
       }
       break;

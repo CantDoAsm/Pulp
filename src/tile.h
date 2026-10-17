@@ -11,6 +11,7 @@ typedef enum {
   LR_FLAG, 
   LR_HAZARDS,
   LR_PLANTS,
+  LR_CHECKPT,
   LR_EMPTY = -1,
 } layer_t;
 // clang-format on
