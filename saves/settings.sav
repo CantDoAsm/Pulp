@@ -1,4 +1,4 @@
-sfx_on: 0
-hud_on: 0
-music_on: 0
+sfx_on: 1
+hud_on: 1
+music_on: 1
 death_menu: 0
