@@ -13,7 +13,7 @@
 #define CUR_RES_RECT                                                           \
   (Rectangle) { 0, 0, (float)GetScreenWidth(), (float)GetScreenHeight() }
 void update_menu(Menu *m, MenuItemArg *arg, Save *s, Player *p,
-                 Vector2 starting_pos) {
+                 Vector2 starting_pos, Sound select_sound) {
   int gamepad_next = (GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_Y) >= 0.5f ||
                       IsGamepadButtonPressed(0, GAMEPAD_BUTTON_LEFT_FACE_DOWN));
   int gamepad_enter = IsGamepadButtonPressed(0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN);
@@ -27,6 +27,7 @@ void update_menu(Menu *m, MenuItemArg *arg, Save *s, Player *p,
   }
 
   if (IsKeyPressed(KEY_ENTER) || gamepad_enter) {
+    PlaySound(select_sound);
     switch (m->items[m->index].type) {
     case MI_START:
       if (arg && arg->state) {

@@ -23,7 +23,8 @@ static void main_menu_state(Game *game, Save *s) {
     active_menu = &game->save_menu;
   }
 
-  update_menu(active_menu, &arg, s, NULL, (Vector2){0, 0});
+  update_menu(active_menu, &arg, s, NULL, (Vector2){0, 0},
+              game->menu_select_sound);
   BeginDrawing();
   draw_menu(*active_menu, game->font, game->menu_background,
             s->slot == 0 ? "SELECT SAVE" : "PULP");
@@ -151,7 +152,8 @@ static void gameplay_state(Game *game, Save *s) {
     MenuItemArg arg = {.is_paused = &game->is_paused,
                        .should_close = &game->should_close};
     update_menu(&game->pause_menu, &arg, s, &game->p,
-                game->levels[game->current_level].starting_pos);
+                game->levels[game->current_level].starting_pos,
+                game->menu_select_sound);
 
   } else {
     switch (game->gs) {
@@ -170,7 +172,8 @@ static void gameplay_state(Game *game, Save *s) {
     case GS_LOSS: {
       MenuItemArg arg = {.gs = &game->gs, .should_close = &game->should_close};
       update_menu(&game->loss_menu, &arg, s, &game->p,
-                  game->levels[game->current_level].starting_pos);
+                  game->levels[game->current_level].starting_pos,
+                  game->menu_select_sound);
       break;
     }
     case GS_LOAD_LEVEL:

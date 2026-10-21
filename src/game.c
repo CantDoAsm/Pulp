@@ -75,6 +75,7 @@ bool init_game(Game *game) {
       .p = INIT_PLAYER,
       .map = load_map_from_file(levels[0].path),
       .font = LoadFont(ASSET("fonts/font.fnt")),
+      .menu_select_sound = LoadSound(ASSET("audio/select.wav")),
 
       .active_sign_text = NULL,
   };
@@ -96,6 +97,7 @@ bool init_game(Game *game) {
       !IsTextureValid(game->p.jump_texture) ||
       !IsTextureValid(game->p.dash_texture) ||
       !IsTextureValid(game->font.texture) ||
+      !IsSoundValid(game->menu_select_sound) ||
       !IsTextureValid(game->target.texture)) {
     fprintf(stderr, "Game resource initialisation failed\n");
     free_game(game);
@@ -116,6 +118,7 @@ void free_game(Game *game) {
   UnloadTexture(game->menu_background);
   UnloadSound(game->p.jump_sound);
   UnloadSound(game->p.coin_sound);
+  UnloadSound(game->menu_select_sound);
   UnloadShader(game->grass_shader.shader);
   UnloadFont(game->font);
   UnloadRenderTexture(game->target);

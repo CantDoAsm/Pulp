@@ -37,6 +37,6 @@ typedef struct Menu {
   MenuItem items[MAX_MENU_ITEMS];
 } Menu;
 void update_menu(Menu *m, MenuItemArg *arg, Save *s, Player *p,
-                 Vector2 starting_pos);
+                 Vector2 starting_pos, Sound select_sound);
 void draw_menu(Menu m, Font font, Texture2D background, const char *title);
 #endif

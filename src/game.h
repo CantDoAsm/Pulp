@@ -28,6 +28,7 @@ typedef struct {
   Texture2D menu_background;
   RenderTexture2D target;
   Font font;
+  Sound menu_select_sound;
   const char *active_sign_text;
 } Game;
 bool init_game(Game *game);
