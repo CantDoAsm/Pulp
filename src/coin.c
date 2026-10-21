@@ -3,7 +3,9 @@
 void apply_coin_player_collision(Player *p, Tile *c) {
   if (CheckCollisionRecs(p->dest_rec, c->dest)) {
     ++p->coins;
-    PlaySound(p->coin_sound);
+    if (p->sfx_on) {
+      PlaySound(p->coin_sound);
+    }
     c->layer = -1;
   }
 }

@@ -1,11 +1,18 @@
 #ifndef GAME_H
 #define GAME_H
 #include "camera.h"
+#include "config.h"
 #include "menu.h"
 #include "player.h"
 #include "raylib.h"
 #include "shader.h"
 #include "tile.h"
+#include <stdbool.h>
+// Maximum length of the text displayed by a sign, messages longer than this
+// are truncated
+#define SIGN_TEXT_MAX 256
+// The volume of the background music
+#define MUSIC_VOLUME 0.5f
 typedef struct {
   float alpha;
   bool is_paused;
@@ -22,14 +29,21 @@ typedef struct {
   Menu pause_menu;
   Menu save_menu;
   Menu loss_menu;
+  Menu settings_menu;
   Camera2D camera;
   Texture2D sprite_sheet;
   Texture2D background_texture;
   Texture2D menu_background;
   RenderTexture2D target;
   Font font;
+  Music track;
   Sound menu_select_sound;
-  const char *active_sign_text;
+  Config settings;
+  bool music_playing;
+  // the settings menu is shown instead of the menu of the current state
+  bool in_settings;
+
+  char active_sign_text[SIGN_TEXT_MAX];
 } Game;
 bool init_game(Game *game);
 void free_game(Game *game);

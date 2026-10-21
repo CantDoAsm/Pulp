@@ -5,6 +5,7 @@
 #include "state.h"
 #include <raylib.h>
 #include <stddef.h>
+#include <stdio.h>
 #include <stdlib.h>
 #define TITLE_SIZE 180
 #define ITEM_SIZE 80
@@ -12,9 +13,81 @@
   (Rectangle) { 0, 0, INTERNAL_WIDTH, INTERNAL_HEIGHT }
 #define CUR_RES_RECT                                                           \
   (Rectangle) { 0, 0, (float)GetScreenWidth(), (float)GetScreenHeight() }
+
+static MenuItem *find_menu_item(Menu *m, menu_item_t type) {
+  for (int i = 0; i < m->item_count; ++i) {
+    if (m->items[i].type == type) {
+      return &m->items[i];
+    }
+  }
+  return NULL;
+}
+
+static void set_toggle_text(MenuItem *item, const char *label, bool value) {
+  snprintf(item->text, sizeof(item->text), "%s: %s", label,
+           value ? "ON" : "OFF");
+}
+
+static void update_toggle_item(Menu *m, menu_item_t type, const char *label,
+                               bool value) {
+  MenuItem *item = find_menu_item(m, type);
+  if (item) {
+    set_toggle_text(item, label, value);
+  }
+}
+
+static void toggle_setting(Menu *m, menu_item_t type, Config *config) {
+  switch (type) {
+  case MI_SFX:
+    config->sfx_on = !config->sfx_on;
+    update_toggle_item(m, type, "SFX", config->sfx_on);
+    break;
+  case MI_MUSIC:
+    config->music_on = !config->music_on;
+    update_toggle_item(m, type, "MUSIC", config->music_on);
+    break;
+  case MI_DEATH_MENU:
+    config->death_menu = !config->death_menu;
+    update_toggle_item(m, type, "DEATH MENU", config->death_menu);
+    break;
+  case MI_HUD:
+    config->hud_on = !config->hud_on;
+    update_toggle_item(m, type, "HUD", config->hud_on);
+    break;
+  default:
+    return;
+  }
+  save_settings(*config, SETTINGS_SAVE_PATH);
+}
+
+void refresh_settings_menu(Menu *m, const Config *config) {
+  if (!m || !config) {
+    return;
+  }
+  update_toggle_item(m, MI_SFX, "SFX", config->sfx_on);
+  update_toggle_item(m, MI_MUSIC, "MUSIC", config->music_on);
+  update_toggle_item(m, MI_DEATH_MENU, "DEATH MENU", config->death_menu);
+  update_toggle_item(m, MI_HUD, "HUD", config->hud_on);
+}
+
+void restart_player(Player *p, Vector2 starting_pos, MenuItemArg *arg) {
+  if (!p) {
+    fprintf(stderr, "Player not provided to restart function!");
+    exit(1);
+  }
+  p->dest_rec.x = starting_pos.x;
+  p->dest_rec.y = starting_pos.y;
+  p->is_dead = false;
+  if (arg && arg->gs) {
+    *arg->gs = GS_OVER_FADE_IN;
+  } else if (arg && arg->state) {
+    *arg->state = ST_GAMEPLAY;
+  }
+}
 void update_menu(Menu *m, MenuItemArg *arg, Save *s, Player *p,
                  Vector2 starting_pos, Sound select_sound) {
   int gamepad_next = (GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_Y) >= 0.5f ||
+
                       IsGamepadButtonPressed(0, GAMEPAD_BUTTON_LEFT_FACE_DOWN));
   int gamepad_enter = IsGamepadButtonPressed(0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN);
   int gamepad_prev = (GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_Y) <= -0.5f ||
@@ -27,7 +100,9 @@ void update_menu(Menu *m, MenuItemArg *arg, Save *s, Player *p,
   }
 
   if (IsKeyPressed(KEY_ENTER) || gamepad_enter) {
-    PlaySound(select_sound);
+    if (arg && arg->config && arg->config->sfx_on) {
+      PlaySound(select_sound);
+    }
     switch (m->items[m->index].type) {
     case MI_START:
       if (arg && arg->state) {
@@ -57,16 +132,24 @@ void update_menu(Menu *m, MenuItemArg *arg, Save *s, Player *p,
       s->slot = 3;
       break;
     case MI_RESTART:
-      if (!p) {
-        fprintf(stderr, "Player not provided to restart function!");
-        exit(1);
+      restart_player(p, starting_pos, arg);
+      break;
+    case MI_SETTINGS:
+      if (arg && arg->settings_open) {
+        *arg->settings_open = true;
       }
-      p->dest_rec.x = starting_pos.x;
-      p->dest_rec.y = starting_pos.y;
-      if (arg && arg->gs) {
-        *arg->gs = GS_OVER_FADE_IN;
-      } else if (arg && arg->state) {
-        *arg->state = ST_GAMEPLAY;
+      break;
+    case MI_BACK:
+      if (arg && arg->settings_open) {
+        *arg->settings_open = false;
+      }
+      break;
+    case MI_SFX:
+    case MI_MUSIC:
+    case MI_DEATH_MENU:
+    case MI_HUD:
+      if (arg && arg->config) {
+        toggle_setting(m, m->items[m->index].type, arg->config);
       }
       break;
     default:

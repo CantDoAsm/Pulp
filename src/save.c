@@ -80,7 +80,7 @@ static bool tokenise_line(const char *line, Token *tokens, size_t row) {
   return true;
 }
 
-static bool parse_line(Token *tokens, Save *s) {
+static bool parse_line(Token *tokens, Save *s, Config *c) {
   if (tokens[0].type == TK_EOF) {
     return false;
   }
@@ -97,9 +97,29 @@ static bool parse_line(Token *tokens, Save *s) {
         return false;
       }
       if (strcmp(tokens[i].ident, "coins") == 0) {
-        s->coins = tokens[i + 2].val;
+        if (s) {
+          s->coins = tokens[i + 2].val;
+        }
       } else if (strcmp(tokens[i].ident, "current_level") == 0) {
-        s->current_level = tokens[i + 2].val;
+        if (s) {
+          s->current_level = tokens[i + 2].val;
+        }
+      } else if (strcmp(tokens[i].ident, "sfx_on") == 0) {
+        if (c) {
+          c->sfx_on = tokens[i + 2].val != 0;
+        }
+      } else if (strcmp(tokens[i].ident, "hud_on") == 0) {
+        if (c) {
+          c->hud_on = tokens[i + 2].val != 0;
+        }
+      } else if (strcmp(tokens[i].ident, "music_on") == 0) {
+        if (c) {
+          c->music_on = tokens[i + 2].val != 0;
+        }
+      } else if (strcmp(tokens[i].ident, "death_menu") == 0) {
+        if (c) {
+          c->death_menu = tokens[i + 2].val != 0;
+        }
       } else {
         fprintf(stderr, "Unknown identifier '%s'\n", tokens[i].ident);
       }
@@ -109,7 +129,9 @@ static bool parse_line(Token *tokens, Save *s) {
   return true;
 }
 
-bool load_save_from_file(Save *s, const char *path) {
+// Reads a file of "identifier: value" lines, the values are either stored in
+// the save or in the settings of the game
+static bool parse_file(const char *path, Save *s, Config *c) {
   FILE *fp = fopen(path, "r");
   if (!fp) {
     fprintf(stderr, "Could not open file\n");
@@ -124,7 +146,7 @@ bool load_save_from_file(Save *s, const char *path) {
       fclose(fp);
       return false;
     }
-    if (!parse_line(tokens, s)) {
+    if (!parse_line(tokens, s, c)) {
       fclose(fp);
       return false;
     }
@@ -133,6 +155,14 @@ bool load_save_from_file(Save *s, const char *path) {
   }
   fclose(fp);
   return true;
+}
+
+bool load_save_from_file(Save *s, const char *path) {
+  return parse_file(path, s, NULL);
+}
+
+bool load_settings(Config *c, const char *path) {
+  return parse_file(path, NULL, c);
 }
 bool save_progress(Save s) {
   char save_path[32];
@@ -157,6 +187,19 @@ bool save_progress(Save s) {
   }
   fprintf(fp, "coins: %d\n", s.coins);
   fprintf(fp, "current_level: %d\n", s.current_level);
+  fclose(fp);
+  return true;
+}
+bool save_settings(Config c, const char *path) {
+  FILE *fp = fopen(path, "w");
+  if (!fp) {
+    fprintf(stderr, "Can't open file\n");
+    return false;
+  }
+  fprintf(fp, "sfx_on: %d\n", c.sfx_on ? 1 : 0);
+  fprintf(fp, "hud_on: %d\n", c.hud_on ? 1 : 0);
+  fprintf(fp, "music_on: %d\n", c.music_on ? 1 : 0);
+  fprintf(fp, "death_menu: %d\n", c.death_menu ? 1 : 0);
   fclose(fp);
   return true;
 }

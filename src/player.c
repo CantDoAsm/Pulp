@@ -58,20 +58,26 @@ void move_player(Player *p, float dt) {
     p->coyote_timer = p->coyote_time;
     p->jump_buffer_timer = p->jump_buffer_time;
 
-    PlaySound(p->jump_sound);
+    if (p->sfx_on) {
+      PlaySound(p->jump_sound);
+    }
   } else if (wants_jump && p->can_wall_jump && p->jumps <= 0 && !p->on_ground) {
     if (p->left_col) {
       p->vel.x = p->spd.x;
       p->vel.y = -p->spd.y;
       p->can_wall_jump = false;
       p->jump_buffer_timer = p->jump_buffer_time;
-      PlaySound(p->jump_sound);
+      if (p->sfx_on) {
+        PlaySound(p->jump_sound);
+      }
     } else if (p->right_col) {
       p->vel.x = -p->spd.x;
       p->vel.y = -p->spd.y;
       p->can_wall_jump = false;
       p->jump_buffer_timer = p->jump_buffer_time;
-      PlaySound(p->jump_sound);
+      if (p->sfx_on) {
+        PlaySound(p->jump_sound);
+      }
     }
   }
 
@@ -90,7 +96,11 @@ void draw_player(Player p) {
   Rectangle src_rec = p.src_rec;
   Texture2D active_texture = p.texture;
   bool jumping = fabsf(p.vel.y) > 0.01f;
-  if (p.is_dashing) {
+  if (p.is_dead) {
+    // the dead sprite only has a single frame
+    active_texture = p.dead_texture;
+    src_rec = (Rectangle){0.0f, 0.0f, 16.0f, 16.0f};
+  } else if (p.is_dashing) {
     active_texture = p.dash_texture;
   } else if (jumping) {
     active_texture = p.jump_texture;

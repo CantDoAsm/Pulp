@@ -13,8 +13,6 @@ void draw_game(Game *game) {
   if (IsTextureValid(game->background_texture)) {
     DrawTexture(game->background_texture, 0, 0, WHITE);
   }
-  // HUD
-  draw_coin_hud(&game->p, game->sprite_sheet, game->font);
   // Tiles
   BeginMode2D(game->camera);
   draw_all_tiles(game->map, game->sprite_sheet);
@@ -32,10 +30,15 @@ void draw_game(Game *game) {
   }
   // Player
   draw_player(game->p);
-  if (game->active_sign_text) {
+  if (game->active_sign_text[0] != '\0') {
     draw_sign_text_box(game->active_sign_text, &game->p, 4, 16, game->font);
   }
   EndMode2D();
+
+  // HUD, it is drawn on top of the world
+  if (game->settings.hud_on) {
+    draw_coin_hud(&game->p, game->sprite_sheet, game->font);
+  }
 
   DrawRectangleRec(
       (Rectangle){0, 0, (float)INTERNAL_WIDTH, (float)INTERNAL_HEIGHT},
@@ -59,7 +62,13 @@ void draw_game(Game *game) {
 
   DrawTexturePro(game->target.texture, src, dst, (Vector2){0, 0}, 0, WHITE);
 
-  draw_pause_overlay(&game->pause_menu, game->font, game->is_paused);
+  if (game->in_settings) {
+    draw_pause_overlay(&game->settings_menu, game->font, game->is_paused,
+                       "SETTINGS");
+  } else {
+    draw_pause_overlay(&game->pause_menu, game->font, game->is_paused,
+                       "PAUSED");
+  }
 
   EndDrawing();
 }

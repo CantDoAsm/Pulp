@@ -102,29 +102,30 @@ void draw_sign_text_box(const char *message, const Player *player, int padding,
                       font);
 }
 
-void draw_pause_overlay(const Menu *pause_menu, Font font, bool is_paused) {
+void draw_pause_overlay(const Menu *menu, Font font, bool is_paused,
+                        const char *title) {
   if (!is_paused)
     return;
-  const char *title = "PAUSED";
   Color color = BLACK;
   int title_font_size = 180;
-  ClearBackground(BLACK);
+  // the game stays visible behind the menu
+  DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Fade(BLACK, 0.75f));
   Vector2 title_width = MeasureTextEx(font, title, title_font_size, 1);
   DrawTextEx(font, title,
-             (Vector2){((float)GetScreenWidth() / 2) - (title_width.x) / 2},
+             (Vector2){((float)GetScreenWidth() / 2) - (title_width.x) / 2, 0},
              title_font_size, 6, WHITE);
-  for (int i = 0; i < pause_menu->item_count; ++i) {
-    if (pause_menu->index == i) {
+  for (int i = 0; i < menu->item_count; ++i) {
+    if (menu->index == i) {
       color = BLUE;
     } else {
       color = DARKBLUE;
     }
-    int item_width =
-        MeasureText(pause_menu->items[i].text, pause_menu->font_size);
-    int item_x = (GetScreenWidth() / 2) - (item_width / 2);
-    int item_y = (GetScreenHeight() / 2) + (i * pause_menu->font_size);
-    DrawTextEx(font, pause_menu->items[i].text,
-               (Vector2){(float)item_x, (float)item_y}, pause_menu->font_size,
-               1, color);
+    Vector2 item_width =
+        MeasureTextEx(font, menu->items[i].text, (float)menu->font_size, 1);
+    float item_x = ((float)GetScreenWidth() / 2.0f) - (item_width.x / 2.0f);
+    float item_y =
+        ((float)GetScreenHeight() / 2.0f) + ((float)i * (float)menu->font_size);
+    DrawTextEx(font, menu->items[i].text, (Vector2){item_x, item_y},
+               (float)menu->font_size, 1, color);
   }
 }

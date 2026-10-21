@@ -4,6 +4,7 @@
 #include "over.h"
 #include <raylib.h>
 #include <stdint.h>
+#include <string.h>
 #include "render.h"
 #include "game.h"
 #include "tile.h"
@@ -13,21 +14,74 @@ typedef uint8_t u8;
 // TODO: [x] Decouple Rendering
 // TODO: [x] Re-design menus
 // TODO: [ ] Improve Level design
+
+// The messages of the signs are owned by the map, which is freed and reloaded
+// whenever the level changes. Keeping a copy inside the game makes sure the
+// text can never point to freed memory.
+static void set_active_sign_text(Game *game, const char *text) {
+  if (!text) {
+    game->active_sign_text[0] = '\0';
+    return;
+  }
+  strncpy(game->active_sign_text, text, SIGN_TEXT_MAX - 1);
+  game->active_sign_text[SIGN_TEXT_MAX - 1] = '\0';
+}
+
+static void set_music_playing(Game *game, bool playing) {
+  if (playing == game->music_playing)
+    return;
+  game->music_playing = playing;
+  if (playing) {
+    PlayMusicStream(game->track);
+  } else {
+    StopMusicStream(game->track);
+  }
+}
+
+// The menu of the main screen, the save slots have to be chosen first
+static Menu *get_main_menu(Game *game, Save *s) {
+  if (s->slot == 0) {
+    return &game->save_menu;
+  }
+  if (game->in_settings) {
+    return &game->settings_menu;
+  }
+  return &game->main_menu;
+}
+
+static const char *get_main_menu_title(Game *game, Save *s) {
+  if (s->slot == 0) {
+    return "SELECT SAVE";
+  }
+  if (game->in_settings) {
+    return "SETTINGS";
+  }
+  return "PULP";
+}
+
 static void main_menu_state(Game *game, Save *s) {
-  Menu *active_menu = &game->main_menu;
   MenuItemArg arg = {.state = &game->state,
                      .is_paused = 0,
-                     .should_close = &game->should_close};
+                     .should_close = &game->should_close,
+                     .config = &game->settings,
+                     .settings_open = &game->in_settings};
 
-  if (s->slot == 0) {
-    active_menu = &game->save_menu;
+  if (game->in_settings && IsKeyPressed(KEY_ESCAPE)) {
+    // the escape key closes the settings menu
+    game->in_settings = false;
   }
 
+  Menu *active_menu = get_main_menu(game, s);
   update_menu(active_menu, &arg, s, NULL, (Vector2){0, 0},
               game->menu_select_sound);
+  // the settings menu could have been opened or closed by the update
+  active_menu = get_main_menu(game, s);
+  if (active_menu == &game->settings_menu) {
+    refresh_settings_menu(&game->settings_menu, &game->settings);
+  }
   BeginDrawing();
   draw_menu(*active_menu, game->font, game->menu_background,
-            s->slot == 0 ? "SELECT SAVE" : "PULP");
+            get_main_menu_title(game, s));
   EndDrawing();
 }
 
@@ -38,6 +92,7 @@ static void apply_saved_state(Game *game, Save *s) {
 
   game->p.coins = s->coins;
   game->current_level = s->current_level;
+  set_active_sign_text(game, NULL);
 
   if (game->current_level >= 0 && game->current_level < LEVEL_COUNT) {
     free_map(game->map);
@@ -75,9 +130,13 @@ static Rectangle get_hazard_collision_rec(const Tile *tile) {
   }
   return collision;
 }
+static void kill_player(Game *game) {
+  game->p.is_dead = true;
+  game->gs = GS_OVER_FADE_OUT;
+}
 static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
   if (game->p.dest_rec.y >= 1000) {
-    game->gs = GS_OVER_FADE_OUT;
+    kill_player(game);
   }
   // update shader uniforms
   apply_dash(&game->p, dt);
@@ -85,7 +144,7 @@ static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
   apply_velocity_x(&game->p, dt);
   game->p.left_col = 0;
   game->p.right_col = 0;
-  game->active_sign_text = NULL;
+  set_active_sign_text(game, NULL);
   for (size_t i = 0;
        i < (game->map->width * game->map->height) * game->map->layer_count;
        ++i) {
@@ -115,7 +174,7 @@ static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
     case LR_HAZARDS:
       if (CheckCollisionRecs(game->p.dest_rec,
                              get_hazard_collision_rec(cur_tile))) {
-        game->gs = GS_OVER_FADE_OUT;
+        kill_player(game);
       }
       break;
     }
@@ -123,7 +182,7 @@ static void gameplay_normal(Game *game, float dt, Gameplay_State *state) {
   const MapObj *message_object =
       get_colliding_message_object(game->map, game->p.dest_rec);
   if (message_object)
-    game->active_sign_text = message_object->message;
+    set_active_sign_text(game, message_object->message);
 
   game->p.can_wall_jump = game->p.left_col || game->p.right_col;
   apply_velocity_y(&game->p, dt);
@@ -143,19 +202,36 @@ static void gameplay_state(Game *game, Save *s) {
   update_grass_shader(&game->grass_shader, dt);
   s->coins = game->p.coins;
   s->current_level = game->current_level;
+  game->p.sfx_on = game->settings.sfx_on;
   int key_pause = (IsKeyPressed(KEY_ESCAPE) ||
                    IsGamepadButtonPressed(0, GAMEPAD_BUTTON_MIDDLE_RIGHT));
   if (key_pause) {
-    game->is_paused = !game->is_paused;
+    if (game->in_settings) {
+      // the escape key closes the settings menu
+      game->in_settings = false;
+    } else {
+      game->is_paused = !game->is_paused;
+    }
   }
   if (game->is_paused) {
     MenuItemArg arg = {.is_paused = &game->is_paused,
-                       .should_close = &game->should_close};
-    update_menu(&game->pause_menu, &arg, s, &game->p,
+                       .should_close = &game->should_close,
+                       .config = &game->settings,
+                       .settings_open = &game->in_settings};
+    Menu *active_menu =
+        game->in_settings ? &game->settings_menu : &game->pause_menu;
+    update_menu(active_menu, &arg, s, &game->p,
                 game->levels[game->current_level].starting_pos,
                 game->menu_select_sound);
+    if (game->in_settings) {
+      refresh_settings_menu(&game->settings_menu, &game->settings);
+    }
 
   } else {
+    if (game->gs != GS_NORMAL) {
+      // the sign text is only relevant while the player is actually playing
+      set_active_sign_text(game, NULL);
+    }
     switch (game->gs) {
     case GS_FADE_IN:
       fade_in(&game->alpha, dt, &game->gs);
@@ -170,7 +246,15 @@ static void gameplay_state(Game *game, Save *s) {
       loss_fade_in(&game->alpha, dt, &game->gs);
       break;
     case GS_LOSS: {
-      MenuItemArg arg = {.gs = &game->gs, .should_close = &game->should_close};
+      MenuItemArg arg = {.gs = &game->gs,
+                         .should_close = &game->should_close,
+                         .config = &game->settings};
+      if (!game->settings.death_menu) {
+        // the death menu is disabled, the game restarts on its own
+        Vector2 start = game->levels[game->current_level].starting_pos;
+        restart_player(&game->p, start, &arg);
+        break;
+      }
       update_menu(&game->loss_menu, &arg, s, &game->p,
                   game->levels[game->current_level].starting_pos,
                   game->menu_select_sound);
@@ -231,6 +315,18 @@ void run_game(void) {
       fprintf(stderr, "Invalid game state '%d' ", game.state);
       break;
     }
+    // the music only plays while the gameplay is on
+    set_music_playing(&game,
+                      game.state == ST_GAMEPLAY && game.settings.music_on);
+    if (game.music_playing) {
+      // keeps the stream buffer filled, has to be called every frame
+      UpdateMusicStream(game.track);
+    }
+  }
+  set_music_playing(&game, false);
+  if (s.slot != 0) {
+    // the progress of the slot is kept for the next session of the game
+    save_progress(s);
   }
   free_game(&game);
 }
