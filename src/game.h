@@ -7,9 +7,10 @@
 #include "raylib.h"
 #include "shader.h"
 #include "tile.h"
+
 #include <stdbool.h>
-// Maximum length of the text displayed by a sign, messages longer than this
-// are truncated
+// Maximum length of the text displayed by a sign, messages longer
+// than this are truncated
 #define SIGN_TEXT_MAX 256
 // The volume of the background music
 #define MUSIC_VOLUME 0.5f
@@ -23,7 +24,7 @@ typedef struct {
   Map *map;
   int current_level;
   Level *levels;
-  Gameplay_State gs;
+  gameplay_state_t gs;
   state_t state;
   Menu main_menu;
   Menu pause_menu;
@@ -40,7 +41,8 @@ typedef struct {
   Sound menu_select_sound;
   Config settings;
   bool music_playing;
-  // the settings menu is shown instead of the menu of the current state
+  // the settings menu is shown instead of the menu of the current
+  // state
   bool in_settings;
 
   char active_sign_text[SIGN_TEXT_MAX];

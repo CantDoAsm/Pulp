@@ -1,4 +1,5 @@
 #include "save.h"
+
 #include <ctype.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -24,7 +25,8 @@ typedef struct {
 
 #define MAX_TOKENS 1024
 
-static bool tokenise_line(const char *line, Token *tokens, size_t row) {
+static bool
+tokenise_line(const char *line, Token *tokens, size_t row) {
   size_t i = 0;
   size_t ch = 0;
 
@@ -48,14 +50,14 @@ static bool tokenise_line(const char *line, Token *tokens, size_t row) {
         ++ch;
       }
       ++i;
-    } else if (isalpha((unsigned char)line[ch]) ||
-               (unsigned char)line[ch] == '_') {
+    } else if (isalpha((unsigned char)line[ch])
+               || (unsigned char)line[ch] == '_') {
       tokens[i].type = TK_IDENT;
       tokens[i].loc = (Location){.r = row, .c = ch + 1};
       int offset = 0;
-      while ((isalnum((unsigned char)line[ch]) ||
-              (unsigned char)line[ch] == '_') &&
-             offset < 255) {
+      while ((isalnum((unsigned char)line[ch])
+              || (unsigned char)line[ch] == '_')
+             && offset < 255) {
         tokens[i].ident[offset++] = line[ch++];
       }
       tokens[i].ident[offset] = '\0';
@@ -68,8 +70,12 @@ static bool tokenise_line(const char *line, Token *tokens, size_t row) {
       ++ch;
       ++i;
     } else {
-      fprintf(stderr, "%zu:%zuUnexpected character '%c'/%d\n", row, ch,
-              line[ch], (int)line[ch]);
+      fprintf(stderr,
+              "%zu:%zuUnexpected character '%c'/%d\n",
+              row,
+              ch,
+              line[ch],
+              (int)line[ch]);
       return false;
     }
   }
@@ -87,12 +93,16 @@ static bool parse_line(Token *tokens, Save *s, Config *c) {
   for (size_t i = 0; tokens[i].type != TK_EOF; ++i) {
     if (tokens[i].type == TK_IDENT) {
       if (tokens[i + 1].type != TK_COL) {
-        fprintf(stderr, "%zu:%zu Expected colon after identifier\n",
-                tokens[i].loc.r, tokens[i].loc.c);
+        fprintf(stderr,
+                "%zu:%zu Expected colon after identifier\n",
+                tokens[i].loc.r,
+                tokens[i].loc.c);
         return false;
       }
       if (tokens[i + 2].type != TK_INT) {
-        fprintf(stderr, "%zu:%zu Expected value after colon\n", tokens[i].loc.r,
+        fprintf(stderr,
+                "%zu:%zu Expected value after colon\n",
+                tokens[i].loc.r,
                 tokens[i].loc.c);
         return false;
       }
@@ -129,8 +139,8 @@ static bool parse_line(Token *tokens, Save *s, Config *c) {
   return true;
 }
 
-// Reads a file of "identifier: value" lines, the values are either stored in
-// the save or in the settings of the game
+// Reads a file of "identifier: value" lines, the values are either
+// stored in the save or in the settings of the game
 static bool parse_file(const char *path, Save *s, Config *c) {
   FILE *fp = fopen(path, "r");
   if (!fp) {
@@ -167,18 +177,18 @@ bool load_settings(Config *c, const char *path) {
 bool save_progress(Save s) {
   char save_path[32];
   switch (s.slot) {
-  case 1:
-    strcpy(save_path, "saves/slot_one.sav");
-    break;
-  case 2:
-    strcpy(save_path, "saves/slot_two.sav");
-    break;
-  case 3:
-    strcpy(save_path, "saves/slot_three.sav");
-    break;
-  default:
-    fprintf(stderr, "Bad value for save_slot\n");
-    return false;
+    case 1:
+      strcpy(save_path, "saves/slot_one.sav");
+      break;
+    case 2:
+      strcpy(save_path, "saves/slot_two.sav");
+      break;
+    case 3:
+      strcpy(save_path, "saves/slot_three.sav");
+      break;
+    default:
+      fprintf(stderr, "Bad value for save_slot\n");
+      return false;
   }
   FILE *fp = fopen(save_path, "w");
   if (!fp) {

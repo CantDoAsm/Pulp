@@ -1,8 +1,10 @@
 #ifndef SAVE_H
 #define SAVE_H
 #include "config.h"
+
 #include <stdbool.h>
-// The settings are stored in a single file that is shared by every save slot
+// The settings are stored in a single file that is shared by every
+// save slot
 #define SETTINGS_SAVE_PATH "saves/settings.sav"
 typedef struct {
   int coins;

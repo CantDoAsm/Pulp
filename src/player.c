@@ -1,4 +1,5 @@
 #include "player.h"
+
 #include <math.h>
 #include <raylib.h>
 static int player_jumps = 1;
@@ -9,8 +10,9 @@ void update_player_timers(Player *p, float dt) {
     p->coyote_timer += dt;
   }
 
-  int jump_pressed = IsKeyPressed(KEY_SPACE) ||
-                     IsGamepadButtonPressed(0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN);
+  int jump_pressed =
+    IsKeyPressed(KEY_SPACE)
+    || IsGamepadButtonPressed(0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN);
 
   if (jump_pressed) {
     p->jump_buffer_timer = 0.0f;
@@ -20,10 +22,12 @@ void update_player_timers(Player *p, float dt) {
 }
 
 void move_player(Player *p, float dt) {
-  int gamepad_left = (GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X) <= -0.5f ||
-                      IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_LEFT));
-  int gamepad_right = (GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X) >= 0.5f ||
-                       IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_RIGHT));
+  int gamepad_left =
+    (GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X) <= -0.5f
+     || IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_LEFT));
+  int gamepad_right =
+    (GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X) >= 0.5f
+     || IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_RIGHT));
   int left = IsKeyDown(KEY_A) || gamepad_left;
   int right = IsKeyDown(KEY_D) || gamepad_right;
 
@@ -61,7 +65,8 @@ void move_player(Player *p, float dt) {
     if (p->sfx_on) {
       PlaySound(p->jump_sound);
     }
-  } else if (wants_jump && p->can_wall_jump && p->jumps <= 0 && !p->on_ground) {
+  } else if (wants_jump && p->can_wall_jump && p->jumps <= 0
+             && !p->on_ground) {
     if (p->left_col) {
       p->vel.x = p->spd.x;
       p->vel.y = -p->spd.y;
@@ -82,15 +87,21 @@ void move_player(Player *p, float dt) {
   }
 
   int jump_released =
-      IsKeyReleased(KEY_SPACE) ||
-      IsGamepadButtonReleased(0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN);
+    IsKeyReleased(KEY_SPACE)
+    || IsGamepadButtonReleased(0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN);
   if (jump_released && p->vel.y < 0) {
     p->vel.y *= p->low_jump_mult;
   }
 }
-void apply_gravity(Player *p, float dt) { p->vel.y += GRAVITY * dt; }
-void apply_velocity_x(Player *p, float dt) { p->dest_rec.x += p->vel.x * dt; }
-void apply_velocity_y(Player *p, float dt) { p->dest_rec.y += p->vel.y * dt; }
+void apply_gravity(Player *p, float dt) {
+  p->vel.y += GRAVITY * dt;
+}
+void apply_velocity_x(Player *p, float dt) {
+  p->dest_rec.x += p->vel.x * dt;
+}
+void apply_velocity_y(Player *p, float dt) {
+  p->dest_rec.y += p->vel.y * dt;
+}
 
 void draw_player(Player p) {
   Rectangle src_rec = p.src_rec;
@@ -118,7 +129,8 @@ void draw_player(Player p) {
   draw_rec.x = floorf(draw_rec.x);
   draw_rec.y = floorf(draw_rec.y);
 
-  DrawTexturePro(active_texture, src_rec, draw_rec, (Vector2){0, 0}, 0, WHITE);
+  DrawTexturePro(
+    active_texture, src_rec, draw_rec, (Vector2){0, 0}, 0, WHITE);
 }
 void apply_collision_x(Player *p, Rectangle rec) {
   if (CheckCollisionRecs(p->dest_rec, rec)) {
@@ -138,7 +150,7 @@ void apply_collision_y(Player *p, Rectangle rec) {
     if (p->vel.y > 0) {
       p->dest_rec.y = rec.y - p->dest_rec.height;
       p->jumps = player_jumps;
-      p->on_ground = 1; // landed on top of something
+      p->on_ground = 1;  // landed on top of something
       p->can_wall_jump = 1;
     } else if (p->vel.y < 0) {
       p->dest_rec.y = rec.y + rec.height;
@@ -174,8 +186,10 @@ void update_player_animation(Player *p, float dt) {
     p->frame_index = 0;
     p->animation_timer = 0.0f;
   }
-  p->src_rec = (Rectangle){(float)(p->frame_index * frame_width), 0.0f,
-                           (float)frame_width, (float)frame_height};
+  p->src_rec = (Rectangle){(float)(p->frame_index * frame_width),
+                           0.0f,
+                           (float)frame_width,
+                           (float)frame_height};
 }
 
 void apply_dash(Player *p, float dt) {
@@ -185,13 +199,17 @@ void apply_dash(Player *p, float dt) {
   else if (p->cooldown < 0)
     p->cooldown = 0;
 
-  bool dash_key = (IsGamepadButtonPressed(0, GAMEPAD_BUTTON_RIGHT_FACE_RIGHT) ||
-                   IsKeyPressed(KEY_LEFT_SHIFT));
+  bool dash_key =
+    (IsGamepadButtonPressed(0, GAMEPAD_BUTTON_RIGHT_FACE_RIGHT)
+     || IsKeyPressed(KEY_LEFT_SHIFT));
 
   if (dash_key && !p->is_dashing && can_dash) {
     p->is_dashing = true;
     p->dash_time = PLAYER_DASH_TIME;
     p->cooldown = PLAYER_DASH_COOLDOWN;
+    if (p->sfx_on) {
+      PlaySound(p->dash_sound);
+    }
   }
 
   if (p->is_dashing) {
