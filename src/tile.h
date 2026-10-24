@@ -6,6 +6,7 @@
 #define MAG_NUM "RAWMAP"
 // clang-format off
 typedef enum { 
+  LR_UNSEEN, // no interaction with anything
   LR_TILES, 
   LR_COINS, 
   LR_FLAG, 
@@ -25,17 +26,33 @@ typedef enum {
   the tilemap of each layer with an integer representing its src_rec
   newline and the other layer's tilemap if there is
   objects with their position, src_rec and variable(string or number)
+  if present
 */
 typedef struct {
   Rectangle dest;
   Rectangle src;
   layer_t layer;
 } Tile;
+
+typedef enum {
+  MO_SIGN,
+  MO_PLATFORM,
+} mapobj_t;
+
 typedef struct {
-  int src; // used to calcualte the source rectangle
+  int src;  // used to calcualte the source rectangle
+  mapobj_t type;
   Rectangle src_rec;
   Rectangle dest;
-  char *message;
+  union {
+    struct {
+      char *message;
+    } Sign;
+    struct {
+
+    } Platform;
+  };
+
 } MapObj;
 typedef struct {
   size_t width;
@@ -50,4 +67,5 @@ typedef struct {
 Map *load_map_from_file(const char *path);
 void free_map(Map *map);
 void draw_all_tiles(Map *map, Texture2D texture);
+
 #endif

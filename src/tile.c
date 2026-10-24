@@ -1,7 +1,6 @@
 #include "tile.h"
-#include <raylib.h>
-#include <stdint.h>
-#include <stdio.h>
+
+#include <stdint.h>  // SIZE_MAX
 #include <stdlib.h>
 #include <string.h>
 #define TILE_EMPTY -1
@@ -12,37 +11,49 @@
  * RAWMAP 1 added tiles and tile layers with vesrion & metadata
  * RAWMAP 2 added object support
  */
-static bool read_map_header(FILE *in_file, Map *map, const char *path) {
+static bool
+read_map_header(FILE *in_file, Map *map, const char *path) {
   char magic_number[16] = {0};
 
   if (fscanf(in_file, "%15s %d", magic_number, &map->ver) != 2) {
-    fprintf(stderr, "error: failed to read map header from %s\n", path);
+    fprintf(
+      stderr, "error: failed to read map header from %s\n", path);
     return false;
   }
   if (map->ver < MIN_VER || map->ver > CUR_VER) {
     fprintf(stderr,
-            "error: unsupported version %d (supported versions are %d-%d)\n",
-            map->ver, MIN_VER, CUR_VER);
+            "error: unsupported version %d (supported versions are "
+            "%d-%d)\n",
+            map->ver,
+            MIN_VER,
+            CUR_VER);
     return false;
   }
   if (strncmp(magic_number, MAG_NUM, 6) != 0) {
     fprintf(stderr, "error: invalid map file format: %s\n", path);
     return false;
   }
-  if (fscanf(in_file, "%zu %zu %zu %zu", &map->width, &map->height,
-             &map->layer_count, &map->tiles_per_row) != 4) {
-    fprintf(stderr, "error: failed to read map metadata from %s\n", path);
+  if (fscanf(in_file,
+             "%zu %zu %zu %zu",
+             &map->width,
+             &map->height,
+             &map->layer_count,
+             &map->tiles_per_row)
+      != 4) {
+    fprintf(
+      stderr, "error: failed to read map metadata from %s\n", path);
     return false;
   }
-  if (map->width == 0 || map->height == 0 || map->layer_count == 0 ||
-      map->tiles_per_row == 0) {
+  if (map->width == 0 || map->height == 0 || map->layer_count == 0
+      || map->tiles_per_row == 0) {
     fprintf(stderr, "error: invalid map metadata in %s\n", path);
     return false;
   }
   return true;
 }
 
-static bool read_map_tiles(FILE *in_file, Map *map, const char *path) {
+static bool
+read_map_tiles(FILE *in_file, Map *map, const char *path) {
   if (map->width > SIZE_MAX / map->height) {
     fprintf(stderr, "error: map dimensions overflow in %s\n", path);
     return false;
@@ -56,18 +67,22 @@ static bool read_map_tiles(FILE *in_file, Map *map, const char *path) {
 
   map->tiles = calloc(tile_count, sizeof(Tile));
   if (!map->tiles) {
-    fprintf(stderr, "%s:%d: allocation failure\n", __FILE__, __LINE__);
+    fprintf(
+      stderr, "%s:%d: allocation failure\n", __FILE__, __LINE__);
     return false;
   }
 
   for (size_t layer = 0; layer < map->layer_count; ++layer) {
-    for (size_t index = 0; index < map->width * map->height; ++index) {
+    for (size_t index = 0; index < map->width * map->height;
+         ++index) {
       int current_tile;
       if (fscanf(in_file, "%d", &current_tile) != 1) {
-        fprintf(
-            stderr,
-            "error: failed to read tile data at layer %zu index %zu in %s\n",
-            layer, index, path);
+        fprintf(stderr,
+                "error: failed to read tile data at layer %zu index "
+                "%zu in %s\n",
+                layer,
+                index,
+                path);
         return false;
       }
       size_t tile_index = layer * map->width * map->height + index;
@@ -78,25 +93,28 @@ static bool read_map_tiles(FILE *in_file, Map *map, const char *path) {
 
       int tiles_per_row = (int)map->tiles_per_row;
       map->tiles[tile_index] = (Tile){
-          .dest = (Rectangle){.x = (float)(index % map->width) * SPR_SIZE,
-                              .y = (float)(index / map->width) * SPR_SIZE,
-                              .width = SPR_SIZE,
-                              .height = SPR_SIZE},
-          .src =
-              (Rectangle){
-                  .x = (float)((current_tile % tiles_per_row) * SPR_SIZE),
-                  .y = (float)((current_tile / tiles_per_row) * SPR_SIZE),
-                  .width = SPR_SIZE,
-                  .height = SPR_SIZE},
-          .layer = layer};
+        .dest =
+          (Rectangle){.x = (float)(index % map->width) * SPR_SIZE,
+                      .y = (float)(index / map->width) * SPR_SIZE,
+                      .width = SPR_SIZE,
+                      .height = SPR_SIZE},
+        .src =
+          (Rectangle){
+            .x = (float)((current_tile % tiles_per_row) * SPR_SIZE),
+            .y = (float)((current_tile / tiles_per_row) * SPR_SIZE),
+            .width = SPR_SIZE,
+            .height = SPR_SIZE},
+        .layer = layer};
     }
   }
   return true;
 }
 
-static bool read_map_objects(FILE *in_file, Map *map, const char *path) {
+static bool
+read_map_objects(FILE *in_file, Map *map, const char *path) {
   if (fscanf(in_file, "%zu", &map->object_count) != 1) {
-    fprintf(stderr, "error: failed to read object count in %s\n", path);
+    fprintf(
+      stderr, "error: failed to read object count in %s\n", path);
     return false;
   }
   map->objects = calloc(map->object_count, sizeof(MapObj));
@@ -109,9 +127,18 @@ static bool read_map_objects(FILE *in_file, Map *map, const char *path) {
     int src;
     float x, y, object_width, object_height;
     size_t msg_len;
-    if (fscanf(in_file, "%d %f %f %f %f %zu", &src, &x, &y, &object_width,
-               &object_height, &msg_len) != 6) {
-      fprintf(stderr, "error: failed to read object %zu header in %s\n", i,
+    if (fscanf(in_file,
+               "%d %f %f %f %f %zu",
+               &src,
+               &x,
+               &y,
+               &object_width,
+               &object_height,
+               &msg_len)
+        != 6) {
+      fprintf(stderr,
+              "error: failed to read object %zu header in %s\n",
+              i,
               path);
       return false;
     }
@@ -124,11 +151,14 @@ static bool read_map_objects(FILE *in_file, Map *map, const char *path) {
     if (msg_len > 0) {
       message = malloc(msg_len + 1);
       if (!message) {
-        fprintf(stderr, "%s:%d allocation failure\n", __FILE__, __LINE__);
+        fprintf(
+          stderr, "%s:%d allocation failure\n", __FILE__, __LINE__);
         return false;
       }
       if (fread(message, 1, msg_len, in_file) != msg_len) {
-        fprintf(stderr, "error: failed to read object %zu message in %s\n", i,
+        fprintf(stderr,
+                "error: failed to read object %zu message in %s\n",
+                i,
                 path);
         free(message);
         return false;
@@ -142,19 +172,21 @@ static bool read_map_objects(FILE *in_file, Map *map, const char *path) {
 
     Rectangle src_rec = {0};
     if (src >= 0) {
-      src_rec =
-          (Rectangle){.x = (float)(src % (int)map->tiles_per_row) * SPR_SIZE,
-                      .y = (float)(src / (int)map->tiles_per_row) * SPR_SIZE,
-                      .width = SPR_SIZE,
-                      .height = SPR_SIZE};
+      src_rec = (Rectangle){
+        .x = (float)(src % (int)map->tiles_per_row) * SPR_SIZE,
+        .y = (float)(src / (int)map->tiles_per_row) * SPR_SIZE,
+        .width = SPR_SIZE,
+        .height = SPR_SIZE};
     }
-    map->objects[i] = (MapObj){.src = src,
-                               .src_rec = src_rec,
-                               .dest = (Rectangle){.x = x,
-                                                   .y = y,
-                                                   .width = object_width,
-                                                   .height = object_height},
-                               .message = message};
+    map->objects[i] =
+      (MapObj){.type = MO_SIGN,
+               .src = src,
+               .src_rec = src_rec,
+               .dest = (Rectangle){.x = x,
+                                   .y = y,
+                                   .width = object_width,
+                                   .height = object_height},
+               .Sign.message = message};
   }
   return true;
 }
@@ -179,9 +211,9 @@ Map *load_map_from_file(const char *path) {
     free(map);
     return NULL;
   }
-  if (!read_map_header(in_file, map, path) ||
-      !read_map_tiles(in_file, map, path) ||
-      (map->ver >= 2 && !read_map_objects(in_file, map, path))) {
+  if (!read_map_header(in_file, map, path)
+      || !read_map_tiles(in_file, map, path)
+      || (map->ver >= 2 && !read_map_objects(in_file, map, path))) {
     fclose(in_file);
     free_map(map);
     return NULL;
@@ -193,24 +225,35 @@ void free_map(Map *map) {
   if (!map)
     return;
   for (size_t i = 0; i < map->object_count; ++i) {
-    free(map->objects[i].message);
+    free(map->objects[i].Sign.message);
   }
   free(map->objects);
   free(map->tiles);
   free(map);
 }
 void draw_all_tiles(Map *map, Texture2D texture) {
-  for (size_t i = 0; i < (map->width * map->height) * map->layer_count; ++i) {
+  for (size_t i = 0;
+       i < (map->width * map->height) * map->layer_count;
+       ++i) {
     Tile current_tile = map->tiles[i];
-    if (current_tile.layer != LR_EMPTY && current_tile.layer != LR_PLANTS)
-      DrawTexturePro(texture, current_tile.src, current_tile.dest,
-                     (Vector2){0, 0}, 0, WHITE);
+    if (current_tile.layer != LR_EMPTY
+        && current_tile.layer != LR_PLANTS)
+      DrawTexturePro(texture,
+                     current_tile.src,
+                     current_tile.dest,
+                     (Vector2){0, 0},
+                     0,
+                     WHITE);
   }
   for (size_t i = 0; i < map->object_count; ++i) {
     MapObj current_obj = map->objects[i];
     if (map->objects[i].dest.width > 0) {
-      DrawTexturePro(texture, current_obj.src_rec, current_obj.dest,
-                     (Vector2){0, 0}, 0, WHITE);
+      DrawTexturePro(texture,
+                     current_obj.src_rec,
+                     current_obj.dest,
+                     (Vector2){0, 0},
+                     0,
+                     WHITE);
     }
   }
 }
