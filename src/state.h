@@ -2,6 +2,7 @@
 #define STATE_H
 #include "player.h"
 #include "tile.h"
+
 #include <raylib.h>
 #include <stdbool.h>
 typedef struct Level Level;
@@ -19,6 +20,6 @@ typedef enum {
   GS_OVER_FADE_OUT,
   GS_OVER_FADE_IN,
   GS_LOSS
-} Gameplay_State;
+} gameplay_state_t;
 void run_game(void);
 #endif

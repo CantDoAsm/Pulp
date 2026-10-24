@@ -1,4 +1,5 @@
 #include "state.h"
+
 #include <raylib.h>
 int main(void) {
   if (!FileExists("assets")) {

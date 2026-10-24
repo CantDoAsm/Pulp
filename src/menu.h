@@ -6,6 +6,7 @@
 #include "player.h"
 #include "save.h"
 #include "state.h"
+
 #include <raylib.h>
 #include <stdbool.h>
 
@@ -29,7 +30,7 @@ typedef enum {
 
 typedef struct {
   state_t *state;
-  Gameplay_State *gs;
+  gameplay_state_t *gs;
   bool *is_paused;
   bool *should_close;
   // the settings that are changed by the settings menu
@@ -49,10 +50,19 @@ typedef struct Menu {
   int font_size;
   MenuItem items[MAX_MENU_ITEMS];
 } Menu;
-void update_menu(Menu *m, MenuItemArg *arg, Save *s, Player *p,
-                 Vector2 starting_pos, Sound select_sound);
-void draw_menu(Menu m, Font font, Texture2D background, const char *title);
+void update_menu(Menu *m,
+                 MenuItemArg *arg,
+                 Save *s,
+                 Player *p,
+                 Vector2 starting_pos,
+                 Sound select_sound);
+void draw_menu(Menu m,
+               Font font,
+               Texture2D background,
+               const char *title);
 void refresh_settings_menu(Menu *m, const Config *config);
 // Puts the player back to the start of the level
-void restart_player(Player *p, Vector2 starting_pos, MenuItemArg *arg);
+void restart_player(Player *p,
+                    Vector2 starting_pos,
+                    MenuItemArg *arg);
 #endif

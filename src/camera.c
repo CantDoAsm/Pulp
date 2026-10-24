@@ -1,5 +1,6 @@
 #include "camera.h"
 #include "res.h"
+
 #include <math.h>
 #include <raylib.h>
 // clamp vals: x: 160, y:400
