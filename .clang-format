@@ -1,0 +1,38 @@
+BasedOnStyle: LLVM
+
+IndentWidth: 2
+TabWidth: 2
+UseTab: Never
+ColumnLimit: 70
+
+BreakBeforeBraces: Attach
+SpacesBeforeTrailingComments: 2
+
+BreakBeforeBinaryOperators: NonAssignment
+SpaceBeforeParens: ControlStatements
+SpaceBeforeAssignmentOperators: true
+PointerAlignment: Right
+DerivePointerAlignment: false
+
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: false
+AllowShortLoopsOnASingleLine: false
+AllowShortCaseLabelsOnASingleLine: false
+
+IndentCaseLabels: true
+
+BinPackArguments: false
+BinPackParameters: false
+AlignAfterOpenBracket: Align
+ContinuationIndentWidth: 2
+ConstructorInitializerIndentWidth: 2
+
+SortIncludes: true
+IncludeBlocks: Regroup
+IncludeCategories:
+  - Regex: '^"'
+    Priority: 0
+  - Regex: '^<.*\.h>$'
+    Priority: 1
+
+ReflowComments: true
