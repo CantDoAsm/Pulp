@@ -3,8 +3,8 @@
  <editorsettings>
   <export target="../assets/maps/one.map" format="map"/>
  </editorsettings>
- <tileset firstgid="1" name="main_sheet" tilewidth="16" tileheight="16" tilecount="20" columns="20">
-  <image source="../../../../game/assets/sprites/main_sheet.png" width="320" height="16"/>
+ <tileset firstgid="1" name="main_sheet" tilewidth="16" tileheight="16" tilecount="21" columns="21">
+  <image source="../../../../game/assets/sprites/main_sheet.png" width="336" height="16"/>
  </tileset>
  <layer id="1" name="tiles" width="256" height="32">
   <data encoding="csv">
@@ -265,13 +265,13 @@ Be Saved! Be Careful.</property>
     <property name="msg" value="Down Under."/>
    </properties>
   </object>
-  <object id="11" gid="15" x="3888" y="320" width="16" height="16">
+  <object id="11" gid="15" x="3888" y="304" width="16" height="16">
    <properties>
     <property name="msg">Congrats! You've Completed
 Level One.</property>
    </properties>
   </object>
-  <object id="12" gid="15" x="3936" y="320" width="16" height="16">
+  <object id="12" gid="15" x="3936" y="304" width="16" height="16">
    <properties>
     <property name="msg">This Flag Indicates
 The End of A Level

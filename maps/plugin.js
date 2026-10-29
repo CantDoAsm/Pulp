@@ -2,8 +2,11 @@
  * rawmap versions
  * RAWMAP 1 added tiles and tile layers with version & metadata
  * RAWMAP 2 added object support (signs only)
- * RAWMAP 3 added a layer number (type) at the start of every object and
- *          support for other objects (moving platforms) as a tagged union
+ * RAWMAP 3 added a kind tag and a layer number at the start of every
+ *          object. Object export goes through a dispatch on the object's
+ *          class: signs are exported as signs, moving platforms as
+ *          platforms. More object types can be added to the dispatch
+ *          table later.
  */
 
 /*
@@ -14,18 +17,91 @@
  * <width> <height> <layer_count> <tiles_per_row>
  * <tile ids, one line per tile layer>
  * <object_count>
- * then, for each object, depending on its type:
- *   sign:     <type> <src> <x> <y> <w> <h> <msg_len>
- *             <msg>
- *   platform: <type> (<ax>, <ay>) (<bx>, <by>) <speed_a_to_b> <speed_b_to_a> <moving_a_to_b>
+ * <objects...>
  *
- * type = index of the object's layer in Tiled's layer order.
- * Objects with class "Platform" are written as platforms,
- * everything else is written as a sign.
+ * Every object starts with the same prefix:
+ *   <kind> <layer> <src> <x> <y> <w> <h>
+ * kind  = object kind tag, picked by the dispatch table (objectExporters)
+ * layer = index of the object's layer in Tiled's layer order
+ * src   = tile id of the object (or its "src" property)
  *
- * Platform custom properties: b_x, b_y, speed_a_to_b, speed_b_to_a, moving_a_to_b
- * (point A is the object's own position).
+ * The rest depends on the kind:
+ *
+ *   kind 0, Sign (also used when the object has no class):
+ *     ... <msg_len>
+ *     <msg>
+ *
+ *   kind 1, Platform:
+ *     ... (<ax>, <ay>) (<bx>, <by>) <speed_a_to_b> <speed_b_to_a> <moving_a_to_b>
+ *
+ * Sign custom properties:     src (if not a tile object), msg
+ * Platform custom properties: src (if not a tile object), b_x, b_y,
+ *                             speed_a_to_b, speed_b_to_a, moving_a_to_b
+ *                             (point A is the object's own position)
+ *
+ * Adding a new object type:
+ *   1. Add an entry to objectExporters keyed by the Tiled class name:
+ *      { kind: <new unique number>, write: function(file, obj, prefix) }
+ *      write() must write the object's line(s), starting the first line
+ *      with prefix.
+ *   2. Add the same number to the loader's mapobj_t enum and a matching
+ *      case to its switch.
+ * An object whose class has no entry makes the export fail, so a new kind
+ * of object is never silently written as the wrong thing.
  */
+
+function num(v, def) {
+    return (v === undefined || v === null || isNaN(Number(v))) ? def : Number(v);
+}
+
+var objectExporters = {
+    "Sign": {
+        kind: 0,
+        write: function(file, obj, prefix) {
+            var msg = obj.property("msg");
+            if (msg === undefined) msg = "";
+
+            file.writeLine(prefix + " " + msg.length);
+            file.writeLine(msg);
+        }
+    },
+
+    "Platform": {
+        kind: 1,
+        write: function(file, obj, prefix) {
+            var ax = obj.x;
+            var ay = obj.y;
+            var bx = num(obj.property("b_x"), ax);
+            var by = num(obj.property("b_y"), ay);
+            var speedAB = num(obj.property("speed_a_to_b"), 0);
+            var speedBA = num(obj.property("speed_b_to_a"), 0);
+            var movingAB = obj.property("moving_a_to_b");
+            movingAB = (movingAB === undefined || movingAB) ? 1 : 0;
+
+            file.writeLine(
+                prefix + " " +
+                "(" + ax + ", " + ay + ") " +
+                "(" + bx + ", " + by + ") " +
+                speedAB + " " + speedBA + " " + movingAB
+            );
+        }
+    }
+};
+
+// Objects with no class are treated as signs so older maps keep exporting.
+function objectClassOf(obj) {
+    var cls = obj.className || obj.type; // className in Tiled 1.9+, type before
+    return cls ? cls : "Sign";
+}
+
+function objectPrefix(entry) {
+    var obj = entry.obj;
+    var src = obj.tile ? obj.tile.id : num(obj.property("src"), 0);
+    return entry.exporter.kind + " " + entry.layer + " " + src + " " +
+           Math.round(obj.x) + " " + Math.round(obj.y) + " " +
+           Math.round(obj.width) + " " + Math.round(obj.height);
+}
+
 var rawMapFormat = {
     name: "Raw Map (*.map)",
     extension: "map",
@@ -43,10 +119,6 @@ var rawMapFormat = {
         var height = map.height;
         var tilesPerRow = tileset.columnCount;
 
-        function num(v, def) {
-            return (v === undefined || v === null || isNaN(Number(v))) ? def : Number(v);
-        }
-
         var layerCount = 0;
         for (var i = 0; i < map.layerCount; i++) {
             if (map.layerAt(i).isTileLayer)
@@ -55,6 +127,22 @@ var rawMapFormat = {
 
         if (layerCount === 0)
             return "Map contains no tile layers.";
+
+        // ---- collect objects and resolve their exporters before writing ----
+        var objects = [];
+        for (var ol = 0; ol < map.layerCount; ol++) {
+            var oLayer = map.layerAt(ol);
+            if (!oLayer.isObjectLayer)
+                continue;
+            for (var oi = 0; oi < oLayer.objects.length; oi++) {
+                var o = oLayer.objects[oi];
+                var cls = objectClassOf(o);
+                if (!objectExporters.hasOwnProperty(cls))
+                    return "No exporter for object class \"" + cls + "\" (layer \"" +
+                           oLayer.name + "\", object id " + o.id + ").";
+                objects.push({ obj: o, layer: ol, exporter: objectExporters[cls] });
+            }
+        }
 
         var file;
         try {
@@ -85,54 +173,11 @@ var rawMapFormat = {
             file.writeLine(rowValues.join(" "));
         }
 
-        // ---- collect objects, remembering their layer number ----
-        var objects = [];
-        for (var ol = 0; ol < map.layerCount; ol++) {
-            var oLayer = map.layerAt(ol);
-            if (!oLayer.isObjectLayer)
-                continue;
-            for (var oi = 0; oi < oLayer.objects.length; oi++)
-                objects.push({ obj: oLayer.objects[oi], layer: ol });
-        }
-
+        // ---- objects, dispatched by class ----
         file.writeLine(objects.length.toString());
 
-        for (var k = 0; k < objects.length; k++) {
-            var obj = objects[k].obj;
-            var type = objects[k].layer;
-            var cls = obj.className || obj.type; // className in Tiled 1.9+, type before
-
-            if (cls === "Platform") {
-                var ax = obj.x;
-                var ay = obj.y;
-                var bx = num(obj.property("b_x"), ax);
-                var by = num(obj.property("b_y"), ay);
-                var speedAB = num(obj.property("speed_a_to_b"), 0);
-                var speedBA = num(obj.property("speed_b_to_a"), 0);
-                var movingAB = obj.property("moving_a_to_b");
-                movingAB = (movingAB === undefined || movingAB) ? 1 : 0;
-
-                file.writeLine(
-                    type + " " +
-                    "(" + ax + ", " + ay + ") " +
-                    "(" + bx + ", " + by + ") " +
-                    speedAB + " " + speedBA + " " + movingAB
-                );
-            } else {
-                var src = obj.tile ? obj.tile.id : num(obj.property("src"), 0);
-
-                var msg = obj.property("msg");
-                if (msg === undefined) msg = "";
-
-                file.writeLine(
-                    type + " " + src + " " +
-                    Math.round(obj.x) + " " + Math.round(obj.y) + " " +
-                    Math.round(obj.width) + " " + Math.round(obj.height) + " " +
-                    msg.length
-                );
-                file.writeLine(msg);
-            }
-        }
+        for (var k = 0; k < objects.length; k++)
+            objects[k].exporter.write(file, objects[k].obj, objectPrefix(objects[k]));
 
         file.commit();
         return undefined;

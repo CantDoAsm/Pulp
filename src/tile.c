@@ -1,16 +1,17 @@
 #include "tile.h"
-
+#include <errno.h>
 #include <raylib.h>
 #include <stdint.h>  // SIZE_MAX
 #include <stdlib.h>
 #include <string.h>
 #define TILE_EMPTY -1
 #define MIN_VER 1
-#define CUR_VER 2
+#define CUR_VER 3
 /*
  * rawmap versions
  * RAWMAP 1 added tiles and tile layers with vesrion & metadata
- * RAWMAP 2 added object support
+ * RAWMAP 2 added object support with only signs
+ * RAWMAP 3 added object support for other types, currently moving platforms
  */
 static bool
 read_map_header(FILE *in_file, Map *map, const char *path) {
@@ -105,40 +106,32 @@ read_map_tiles(FILE *in_file, Map *map, const char *path) {
             .y = (float)((current_tile / tiles_per_row) * SPR_SIZE),
             .width = SPR_SIZE,
             .height = SPR_SIZE},
-        .layer = layer};
+        .layer = layer + LR_TILES};
     }
   }
   return true;
 }
-static bool read_objects_metadata(
-  FILE *in_file,
-  mapobj_t *type,
-  int *src,
-  float *x,
-  float *y,
-  float *object_w,
-  float *object_h,
-  size_t *msg_len
-) {
-    if (fscanf(in_file,
-               " %d %d %f %f %f %f %zu",
-               type,
-               src,
-               x,
-               y,
-               object_w,
-               object_h,
-               msg_len)
-        != 7) {
-      return false;
-    }
-    return true;
+static bool read_object_common(FILE *in_file, int version, int *type,
+                               size_t *layer, int *src, float *x,
+                               float *y, float *w, float *h) {
+  if (version >= 3)
+    return fscanf(in_file, " %d %zu %d %f %f %f %f",
+                  type, layer, src, x, y, w, h) == 7;
+
+  *layer = 0;
+  return fscanf(in_file, " %d %d %f %f %f %f",
+                type, src, x, y, w, h) == 6;
+}
+
+static void skip_line(FILE *in_file) {
+  int c = fgetc(in_file);
+  while (c != '\n' && c != EOF)
+    c = fgetc(in_file);
 }
 static bool
 read_map_objects(FILE *in_file, Map *map, const char *path) {
   if (fscanf(in_file, "%zu", &map->object_count) != 1) {
-    fprintf(
-      stderr, "error: failed to read object count in %s\n", path);
+    fprintf(stderr, "error: failed to read object count in %s\n", path);
     return false;
   }
   map->objects = calloc(map->object_count, sizeof(MapObj));
@@ -148,113 +141,87 @@ read_map_objects(FILE *in_file, Map *map, const char *path) {
   }
 
   for (size_t i = 0; i < map->object_count; ++i) {
-    int src;
-    mapobj_t type;
-    float x, y, object_width, object_height;
-    size_t msg_len;
+    int type, src;
+    size_t layer;
+    float x, y, w, h;
 
-    if (!read_objects_metadata(in_file, &type, &src, &x, &y, &object_width, &object_height, &msg_len)) {
-      perror( "failed to read objects metadata");
+    if (!read_object_common(in_file, map->ver, &type, &layer, &src,
+                            &x, &y, &w, &h)) {
+      fprintf(stderr, "error: failed to read object %zu header in %s: %s\n", i, path, strerror(errno));
       return false;
     }
+
+    Rectangle src_rec = {0};
+    if (src >= 0) {
+      src_rec = (Rectangle){
+        .x = (float)(src % (int)map->tiles_per_row) * SPR_SIZE,
+        .y = (float)(src / (int)map->tiles_per_row) * SPR_SIZE,
+        .width = SPR_SIZE,
+        .height = SPR_SIZE};
+    }
+    Rectangle dest = {.x = x, .y = y, .width = w, .height = h};
+
     switch (type) {
       case MO_SIGN: {
-        int c = fgetc(in_file);
-        while (c != '\n' && c != EOF)
-          c = fgetc(in_file);
+        size_t msg_len;
+        if (fscanf(in_file, " %zu", &msg_len) != 1) {
+          fprintf(stderr, "error: failed to read sign %zu length in %s\n", i, path);
+          return false;
+        }
+        skip_line(in_file);
 
         char *message = NULL;
         if (msg_len > 0) {
           message = malloc(msg_len + 1);
           if (!message) {
-            fprintf(stderr,
-                    "%s:%d allocation failure\n",
-                    __FILE__,
-                    __LINE__);
+            fprintf(stderr, "%s:%d allocation failure\n", __FILE__, __LINE__);
             return false;
           }
           if (fread(message, 1, msg_len, in_file) != msg_len) {
-            fprintf(
-              stderr,
-              "error: failed to read object %zu message in %s\n",
-              i,
-              path);
+            fprintf(stderr, "error: failed to read object %zu message in %s\n", i, path);
             free(message);
             return false;
           }
           message[msg_len] = '\0';
         }
+        skip_line(in_file);
 
-        c = fgetc(in_file);
-        while (c != '\n' && c != EOF)
-          c = fgetc(in_file);
-
-        Rectangle src_rec = {0};
-        if (src >= 0) {
-          src_rec = (Rectangle){
-            .x = (float)(src % (int)map->tiles_per_row) * SPR_SIZE,
-            .y = (float)(src / (int)map->tiles_per_row) * SPR_SIZE,
-            .width = SPR_SIZE,
-            .height = SPR_SIZE};
-        }
-        map->objects[i] =
-          (MapObj){.type = MO_SIGN,
-                   .src = src,
-                   .src_rec = src_rec,
-                   .dest = (Rectangle){.x = x,
-                                       .y = y,
-                                       .width = object_width,
-                                       .height = object_height},
-                   .Sign.message = message};
+        map->objects[i] = (MapObj){.type = MO_SIGN,
+                                   .src = src,
+                                   .layer = layer,
+                                   .src_rec = src_rec,
+                                   .dest = dest,
+                                   .Sign.message = message};
+        break;
       }
       case MO_PLATFORM: {
-        // TODO: read platform object data
-        Rectangle src_rec = {0};
         Vector2 point_a, point_b;
-        float speed_a_b;
-        float speed_b_a;
-        // Booleans in C are ints with disguise
-        int moving_a_b;
-        if (src >= 0) {
-          src_rec = (Rectangle){
-            .x = (float)(src % (int)map->tiles_per_row) * SPR_SIZE,
-            .y = (float)((float)src / (int)map->tiles_per_row) * SPR_SIZE,
-            .width = SPR_SIZE,
-            .height = SPR_SIZE
-          };
-        }
-        if (fscanf(in_file, "(%f, %f) (%f, %f) %f %f %d",
-        &point_a.x,
-        &point_a.y,
-        &point_b.x,
-        &point_b.y,
-        &speed_a_b,
-        &speed_b_a,
-        &moving_a_b
-        ) != 7){
-          perror("could not read moving platform data!");
+        float speed_a_b, speed_b_a;
+        int moving_a_b;  // read as int, then convert
+
+        if (fscanf(in_file, " (%f, %f) (%f, %f) %f %f %d",
+                   &point_a.x, &point_a.y, &point_b.x, &point_b.y,
+                   &speed_a_b, &speed_b_a, &moving_a_b) != 7) {
+          fprintf(stderr, "error: failed to read platform %zu in %s\n", i, path);
           return false;
         }
-        map->objects[i] = (MapObj){
-          .type = MO_PLATFORM,
-          .src = src,
-          .src_rec = src_rec,
-          .dest = (Rectangle){
-            .x = x,
-            .y = y,
-            .width = object_width,
-            .height = object_height
-          },
-          .Platform.point_a = point_a,
-          .Platform.point_b = point_b,
-          .Platform.moving_a_to_b = moving_a_b,
-          .Platform.speed_a_to_b = speed_a_b,
-          .Platform.speed_b_to_a = speed_b_a
-        };
+        map->objects[i] = (MapObj){.type = MO_PLATFORM,
+                                   .src = src,
+                                   .layer = layer,
+                                   .src_rec = src_rec,
+                                   .dest = dest,
+                                   .Platform.point_a = point_a,
+                                   .Platform.point_b = point_b,
+                                   .Platform.speed_a_to_b = speed_a_b,
+                                   .Platform.speed_b_to_a = speed_b_a,
+                                   .Platform.moving_a_to_b = moving_a_b != 0};
+        break;
       }
+      default:
+        fprintf(stderr, "error: unknown object type %d (object %zu) in %s\n", type, i, path);
+        return false;
     }
   }
-
   return true;
 }
 
@@ -291,9 +258,10 @@ Map *load_map_from_file(const char *path) {
 void free_map(Map *map) {
   if (!map)
     return;
-  for (size_t i = 0; i < map->object_count; ++i) {
+for (size_t i = 0; i < map->object_count; ++i) {
+  if (map->objects[i].type == MO_SIGN)
     free(map->objects[i].Sign.message);
-  }
+}
   free(map->objects);
   free(map->tiles);
   free(map);

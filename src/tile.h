@@ -41,6 +41,7 @@ typedef enum {
 typedef struct {
   int src;  // used to calcualte the source rectangle
   mapobj_t type;
+  size_t layer;
   Rectangle src_rec;
   Rectangle dest;
   union {

@@ -105,7 +105,7 @@ bool init_game(Game *game) {
       .p = INIT_PLAYER,
       .map = load_map_from_file(levels[0].path),
       .font = LoadFont(ASSET("fonts/font.fnt")),
-      .track = LoadMusicStream(ASSET("audio/track.mp3")),
+      .track = LoadMusicStream(ASSET("audio/track.ogg")),
       .menu_select_sound = LoadSound(ASSET("audio/select.wav")),
       .settings =
         (Config){

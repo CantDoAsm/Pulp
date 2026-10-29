@@ -17,12 +17,12 @@ void draw_game(Game *game) {
   // Tiles
   BeginMode2D(game->camera);
   draw_all_tiles(game->map, game->sprite_sheet);
-  if (game->map->layer_count > LR_PLANTS) {
+  if (game->map->layer_count >= LR_PLANTS) {
     BeginShaderMode(game->grass_shader.shader);
 
     size_t tiles_per_layer = game->map->width * game->map->height;
     Tile *layer_tiles =
-      &game->map->tiles[LR_PLANTS * tiles_per_layer];
+      &game->map->tiles[(LR_PLANTS - 1) * tiles_per_layer];
     for (size_t i = 0; i < tiles_per_layer; ++i) {
       Tile *t = &layer_tiles[i];
       DrawTexturePro(game->sprite_sheet,

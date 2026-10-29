@@ -116,7 +116,7 @@ static const MapObj *
 get_colliding_message_object(const Map *map, Rectangle player_rec) {
   for (size_t i = 0; i < map->object_count; ++i) {
     const MapObj *object = &map->objects[i];
-    if (object->message
+    if (object->type == MO_SIGN && object->Sign.message
         && CheckCollisionRecs(player_rec, object->dest)) {
       return object;
     }
@@ -201,7 +201,7 @@ gameplay_normal(Game *game, float dt, gameplay_state_t *state) {
   const MapObj *message_object =
     get_colliding_message_object(game->map, game->p.dest_rec);
   if (message_object)
-    set_active_sign_text(game, message_object->message);
+    set_active_sign_text(game, message_object->Sign.message);
 
   game->p.can_wall_jump = game->p.left_col || game->p.right_col;
   apply_velocity_y(&game->p, dt);
