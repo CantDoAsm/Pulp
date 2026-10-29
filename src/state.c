@@ -13,7 +13,7 @@ typedef uint8_t u8;
 // TODO: [x] Refactor level loading
 // TODO: [x] Decouple Rendering
 // TODO: [x] Re-design menus
-// TODO: [ ] Re-design map objects
+// TODO: [x] Re-design map objects
 // TODO: [ ] Improve Level design
 
 // The messages of the signs are owned by the map, which is freed and
@@ -123,6 +123,22 @@ get_colliding_message_object(const Map *map, Rectangle player_rec) {
   }
   return NULL;
 }                                                                    //
+static void apply_platform_collision_x(Game *game) {
+  for (size_t i = 0; i < game->map->object_count; ++i) {
+    MapObj *object = &game->map->objects[i];
+    if (object->type == MO_PLATFORM)
+      apply_collision_x(&game->p, object->dest);
+  }
+}
+
+static void apply_platform_collision_y(Game *game) {
+  for (size_t i = 0; i < game->map->object_count; ++i) {
+    MapObj *object = &game->map->objects[i];
+    if (object->type == MO_PLATFORM)
+      apply_collision_y(&game->p, object->dest);
+  }
+}
+
 static Rectangle get_hazard_collision_rec(const Tile *tile) {
   Rectangle collision = tile->dest;
   int sprite_index = (int)(tile->src.x / SPR_SIZE);
@@ -155,6 +171,7 @@ gameplay_normal(Game *game, float dt, gameplay_state_t *state) {
   if (game->p.dest_rec.y >= 1000) {
     kill_player(game);
   }
+  update_map_objects(game->map, dt);
   // update shader uniforms
   apply_dash(&game->p, dt);
   apply_gravity(&game->p, dt);
@@ -169,7 +186,7 @@ gameplay_normal(Game *game, float dt, gameplay_state_t *state) {
     switch (cur_tile->layer) {
 
       case LR_FLAG:
-        if (CheckCollisionRecs(game->p.dest_rec, cur_tile->dest)) {
+        if (CheckCollisionRecs(player_hitbox(&game->p), cur_tile->dest)) {
           *state = GS_FADE_OUT;
         }
         break;
@@ -180,7 +197,7 @@ gameplay_normal(Game *game, float dt, gameplay_state_t *state) {
         apply_collision_x(&game->p, cur_tile->dest);
         break;
       case LR_CHECKPT:
-        if (CheckCollisionRecs(cur_tile->dest, game->p.dest_rec)) {
+        if (CheckCollisionRecs(cur_tile->dest, player_hitbox(&game->p))) {
           game->levels[game->current_level].starting_pos =
             (Vector2){cur_tile->dest.x, cur_tile->dest.y};
         }
@@ -191,15 +208,17 @@ gameplay_normal(Game *game, float dt, gameplay_state_t *state) {
       case LR_PLANTS:
         break;
       case LR_HAZARDS:
-        if (CheckCollisionRecs(game->p.dest_rec,
+        if (CheckCollisionRecs(player_hitbox(&game->p),
                                get_hazard_collision_rec(cur_tile))) {
           kill_player(game);
         }
         break;
     }
   }
+  apply_platform_collision_x(game);
   const MapObj *message_object =
-    get_colliding_message_object(game->map, game->p.dest_rec);
+    get_colliding_message_object(
+      game->map, player_hitbox(&game->p));
   if (message_object)
     set_active_sign_text(game, message_object->Sign.message);
 
@@ -212,12 +231,15 @@ gameplay_normal(Game *game, float dt, gameplay_state_t *state) {
     if (game->map->tiles[i].layer == LR_TILES)
       apply_collision_y(&game->p, game->map->tiles[i].dest);
   }
+  apply_platform_collision_y(game);
   update_camera(&game->camera, game->p.dest_rec, dt);
   update_player_animation(&game->p, dt);
   move_player(&game->p, dt);
 }
 static void gameplay_state(Game *game, Save *s) {
   float dt = GetFrameTime();
+  if (IsKeyPressed(KEY_F3))
+    toggle_player_hitbox_debug(&game->p);
   update_grass_shader(&game->grass_shader, dt);
   s->coins = game->p.coins;
   s->current_level = game->current_level;

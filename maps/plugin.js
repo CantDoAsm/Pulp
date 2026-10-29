@@ -37,7 +37,9 @@
  * Sign custom properties:     src (if not a tile object), msg
  * Platform custom properties: src (if not a tile object), b_x, b_y,
  *                             speed_a_to_b, speed_b_to_a, moving_a_to_b
- *                             (point A is the object's own position)
+ *                             (point A is the object's position; b_x/b_y
+ *                             are world coordinates; speeds are pixels/sec)
+ * Platform segments that use matching routes and speeds move together.
  *
  * Adding a new object type:
  *   1. Add an entry to objectExporters keyed by the Tiled class name:

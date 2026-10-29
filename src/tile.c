@@ -1,5 +1,6 @@
 #include "tile.h"
 #include <errno.h>
+#include <math.h>
 #include <raylib.h>
 #include <stdint.h>  // SIZE_MAX
 #include <stdlib.h>
@@ -87,6 +88,7 @@ read_map_tiles(FILE *in_file, Map *map, const char *path) {
                 path);
         return false;
       }
+      size_t tile_row = index / map->width;
       size_t tile_index = layer * map->width * map->height + index;
       if (current_tile == TILE_EMPTY) {
         map->tiles[tile_index].layer = LR_EMPTY;
@@ -94,19 +96,20 @@ read_map_tiles(FILE *in_file, Map *map, const char *path) {
       }
 
       int tiles_per_row = (int)map->tiles_per_row;
+      int source_row = current_tile / tiles_per_row;
       map->tiles[tile_index] = (Tile){
         .dest =
           (Rectangle){.x = (float)(index % map->width) * SPR_SIZE,
-                      .y = (float)(index / map->width) * SPR_SIZE,
+                      .y = (float)tile_row * SPR_SIZE,
                       .width = SPR_SIZE,
                       .height = SPR_SIZE},
         .src =
           (Rectangle){
             .x = (float)((current_tile % tiles_per_row) * SPR_SIZE),
-            .y = (float)((current_tile / tiles_per_row) * SPR_SIZE),
+            .y = (float)(source_row * SPR_SIZE),
             .width = SPR_SIZE,
             .height = SPR_SIZE},
-        .layer = layer + LR_TILES};
+        .layer = (layer_t)(layer + LR_TILES)};
     }
   }
   return true;
@@ -153,9 +156,10 @@ read_map_objects(FILE *in_file, Map *map, const char *path) {
 
     Rectangle src_rec = {0};
     if (src >= 0) {
+      int src_row = src / (int)map->tiles_per_row;
       src_rec = (Rectangle){
         .x = (float)(src % (int)map->tiles_per_row) * SPR_SIZE,
-        .y = (float)(src / (int)map->tiles_per_row) * SPR_SIZE,
+        .y = (float)src_row * SPR_SIZE,
         .width = SPR_SIZE,
         .height = SPR_SIZE};
     }
@@ -290,5 +294,153 @@ void draw_all_tiles(Map *map, Texture2D texture) {
                      0,
                      WHITE);
     }
+  }
+}
+
+static bool
+platform_hits_solid(const Map *map, Rectangle candidate) {
+  size_t tiles_per_layer = map->width * map->height;
+  for (size_t i = 0; i < tiles_per_layer * map->layer_count; ++i) {
+    const Tile *tile = &map->tiles[i];
+    if (tile->layer == LR_TILES
+        && CheckCollisionRecs(candidate, tile->dest))
+      return true;
+  }
+  return false;
+}
+
+void update_map_objects(Map *map, float dt) {
+  if (!map || dt <= 0.0f)
+    return;
+
+  float max_travel = 0.0f;
+  for (size_t i = 0; i < map->object_count; ++i) {
+    MapObj *object = &map->objects[i];
+    if (object->type != MO_PLATFORM)
+      continue;
+
+    object->Platform.frame_start = object->dest;
+    object->Platform.frame_delta = (Vector2){0};
+    object->Platform.blocked = false;
+    object->Platform.reaches_endpoint = false;
+    Vector2 target = object->Platform.moving_a_to_b
+                       ? object->Platform.point_b
+                       : object->Platform.point_a;
+    float speed = object->Platform.moving_a_to_b
+                    ? object->Platform.speed_a_to_b
+                    : object->Platform.speed_b_to_a;
+    if (!(speed > 0.0f) || !isfinite(speed)) {
+      object->Platform.velocity = (Vector2){0};
+      continue;
+    }
+
+    float dx = target.x - object->dest.x;
+    float dy = target.y - object->dest.y;
+    float distance = sqrtf(dx * dx + dy * dy);
+    if (distance <= 0.001f) {
+      object->dest.x = target.x;
+      object->dest.y = target.y;
+      object->Platform.moving_a_to_b =
+        !object->Platform.moving_a_to_b;
+      object->Platform.velocity = (Vector2){0};
+      continue;
+    }
+
+    float travel = fminf(distance, speed * dt);
+    object->Platform.frame_delta =
+      (Vector2){dx / distance * travel, dy / distance * travel};
+    object->Platform.reaches_endpoint = travel >= distance;
+    max_travel = fmaxf(max_travel, travel);
+  }
+
+  int steps = (int)ceilf(max_travel / 4.0f);
+  for (int step = 1; step <= steps; ++step) {
+    float fraction = (float)step / (float)steps;
+    for (size_t i = 0; i < map->object_count; ++i) {
+      MapObj *object = &map->objects[i];
+      if (object->type != MO_PLATFORM || object->Platform.blocked)
+        continue;
+      Rectangle candidate = object->Platform.frame_start;
+      candidate.x += object->Platform.frame_delta.x * fraction;
+      candidate.y += object->Platform.frame_delta.y * fraction;
+      if (platform_hits_solid(map, candidate)) {
+        object->Platform.blocked = true;
+        object->Platform.moving_a_to_b =
+          !object->Platform.moving_a_to_b;
+      }
+    }
+
+    for (size_t i = 0; i < map->object_count; ++i) {
+      MapObj *first = &map->objects[i];
+      if (first->type != MO_PLATFORM)
+        continue;
+      Rectangle first_candidate = first->dest;
+      if (!first->Platform.blocked) {
+        first_candidate = first->Platform.frame_start;
+        first_candidate.x += first->Platform.frame_delta.x * fraction;
+        first_candidate.y += first->Platform.frame_delta.y * fraction;
+      }
+
+      for (size_t j = i + 1; j < map->object_count; ++j) {
+        MapObj *second = &map->objects[j];
+        if (second->type != MO_PLATFORM)
+          continue;
+        Rectangle second_candidate = second->dest;
+        if (!second->Platform.blocked) {
+          second_candidate = second->Platform.frame_start;
+          second_candidate.x += second->Platform.frame_delta.x * fraction;
+          second_candidate.y += second->Platform.frame_delta.y * fraction;
+        }
+        if (!CheckCollisionRecs(first_candidate, second_candidate))
+          continue;
+
+        if (!first->Platform.blocked
+            && (first->Platform.frame_delta.x != 0.0f
+                || first->Platform.frame_delta.y != 0.0f)) {
+          first->Platform.blocked = true;
+          first->Platform.moving_a_to_b =
+            !first->Platform.moving_a_to_b;
+        }
+        if (!second->Platform.blocked
+            && (second->Platform.frame_delta.x != 0.0f
+                || second->Platform.frame_delta.y != 0.0f)) {
+          second->Platform.blocked = true;
+          second->Platform.moving_a_to_b =
+            !second->Platform.moving_a_to_b;
+        }
+      }
+    }
+
+    for (size_t i = 0; i < map->object_count; ++i) {
+      MapObj *object = &map->objects[i];
+      if (object->type != MO_PLATFORM || object->Platform.blocked)
+        continue;
+      object->dest = object->Platform.frame_start;
+      object->dest.x += object->Platform.frame_delta.x * fraction;
+      object->dest.y += object->Platform.frame_delta.y * fraction;
+    }
+  }
+
+  for (size_t i = 0; i < map->object_count; ++i) {
+    MapObj *object = &map->objects[i];
+    if (object->type != MO_PLATFORM)
+      continue;
+    if (!object->Platform.blocked
+        && object->Platform.reaches_endpoint) {
+      object->dest = object->Platform.moving_a_to_b
+                       ? (Rectangle){object->Platform.point_b.x,
+                                     object->Platform.point_b.y,
+                                     object->dest.width,
+                                     object->dest.height}
+                       : (Rectangle){object->Platform.point_a.x,
+                                     object->Platform.point_a.y,
+                                     object->dest.width,
+                                     object->dest.height};
+      object->Platform.moving_a_to_b =
+        !object->Platform.moving_a_to_b;
+    }
+    object->Platform.velocity =
+      (Vector2){(object->dest.x - object->Platform.frame_start.x) / dt,
+                (object->dest.y - object->Platform.frame_start.y) / dt};
   }
 }

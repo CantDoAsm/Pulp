@@ -1,10 +1,6 @@
 
 # Credits
 
-[!NOTE]
-> This file is used to credit code or art designed by other people other than the original author
-> of this repo
-
 ## Sound track
 
 the sound track was made by ['Abstraction'](https://abstractionmusic.com/)

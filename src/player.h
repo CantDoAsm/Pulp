@@ -8,6 +8,10 @@
 #define PLAYER_DASH_TIME 0.25f
 #define PLAYER_DASH_COOLDOWN 0.5f
 #define PLAYER_DASH_SPEED 250.0f
+#define PLAYER_HITBOX_OFFSET_X 3.0f
+#define PLAYER_HITBOX_OFFSET_Y 1.0f
+#define PLAYER_HITBOX_WIDTH 9.0f
+#define PLAYER_HITBOX_HEIGHT 15.0f
 
 #define INIT_PLAYER                                                  \
   (Player) {                                                         \
@@ -62,6 +66,7 @@ typedef struct {
   float low_jump_mult;
   bool is_dashing;
   bool is_dead;
+  bool show_hitbox;
   // plays the sound effects of the player
   bool sfx_on;
   Texture2D texture;
@@ -79,6 +84,8 @@ void move_player(Player *p, float dt);
 void apply_gravity(Player *p, float dt);
 void apply_velocity_x(Player *p, float dt);
 void apply_velocity_y(Player *p, float dt);
+Rectangle player_hitbox(const Player *p);
+void toggle_player_hitbox_debug(Player *p);
 void draw_player(Player p);
 void apply_collision_x(Player *p, Rectangle rec);
 void apply_collision_y(Player *p, Rectangle rec);

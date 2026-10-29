@@ -53,6 +53,11 @@ typedef struct {
       Vector2 point_b;
       float speed_a_to_b;
       float speed_b_to_a;
+      Vector2 velocity;
+      Rectangle frame_start;
+      Vector2 frame_delta;
+      bool blocked;
+      bool reaches_endpoint;
       bool moving_a_to_b;
     } Platform;
   };
@@ -71,5 +76,6 @@ typedef struct {
 Map *load_map_from_file(const char *path);
 void free_map(Map *map);
 void draw_all_tiles(Map *map, Texture2D texture);
+void update_map_objects(Map *map, float dt);
 
 #endif

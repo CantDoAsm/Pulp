@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.2" orientation="orthogonal" renderorder="right-down" width="256" height="32" tilewidth="16" tileheight="16" infinite="0" nextlayerid="8" nextobjectid="14">
+<map version="1.10" tiledversion="1.11.2" orientation="orthogonal" renderorder="right-down" width="256" height="32" tilewidth="16" tileheight="16" infinite="0" nextlayerid="9" nextobjectid="27">
  <editorsettings>
   <export target="../assets/maps/one.map" format="map"/>
  </editorsettings>
@@ -277,6 +277,16 @@ Level One.</property>
 The End of A Level
 It Saves your Progress
 Too!</property>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="8" name="Platforms">
+  <object id="25" type="Platform" gid="1" x="128" y="304" width="16" height="16">
+   <properties>
+    <property name="b_x" type="float" value="192"/>
+    <property name="b_y" type="float" value="304"/>
+    <property name="speed_a_to_b" type="float" value="50"/>
+    <property name="speed_b_to_a" type="float" value="50"/>
    </properties>
   </object>
  </objectgroup>

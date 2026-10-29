@@ -103,6 +103,22 @@ void apply_velocity_y(Player *p, float dt) {
   p->dest_rec.y += p->vel.y * dt;
 }
 
+Rectangle player_hitbox(const Player *p) {
+  return (Rectangle){.x = p->dest_rec.x + PLAYER_HITBOX_OFFSET_X,
+                     .y = p->dest_rec.y + PLAYER_HITBOX_OFFSET_Y,
+                     .width = PLAYER_HITBOX_WIDTH,
+                     .height = PLAYER_HITBOX_HEIGHT};
+}
+
+void toggle_player_hitbox_debug(Player *p) {
+  p->show_hitbox = !p->show_hitbox;
+}
+
+static void draw_player_hitbox(const Player *p) {
+  if (p->show_hitbox)
+    DrawRectangleRec(player_hitbox(p), (Color){0, 255, 0, 96});
+}
+
 void draw_player(Player p) {
   Rectangle src_rec = p.src_rec;
   Texture2D active_texture = p.texture;
@@ -131,14 +147,17 @@ void draw_player(Player p) {
 
   DrawTexturePro(
     active_texture, src_rec, draw_rec, (Vector2){0, 0}, 0, WHITE);
+  draw_player_hitbox(&p);
 }
 void apply_collision_x(Player *p, Rectangle rec) {
-  if (CheckCollisionRecs(p->dest_rec, rec)) {
+  Rectangle hitbox = player_hitbox(p);
+  if (CheckCollisionRecs(hitbox, rec)) {
     if (p->vel.x > 0) {
-      p->dest_rec.x = rec.x - p->dest_rec.width;
+      p->dest_rec.x =
+        rec.x - PLAYER_HITBOX_OFFSET_X - PLAYER_HITBOX_WIDTH;
       p->right_col = 1;
     } else if (p->vel.x < 0) {
-      p->dest_rec.x = rec.x + rec.width;
+      p->dest_rec.x = rec.x + rec.width - PLAYER_HITBOX_OFFSET_X;
       p->left_col = 1;
     }
     p->vel.x = 0;
@@ -146,14 +165,16 @@ void apply_collision_x(Player *p, Rectangle rec) {
 }
 
 void apply_collision_y(Player *p, Rectangle rec) {
-  if (CheckCollisionRecs(p->dest_rec, rec)) {
+  Rectangle hitbox = player_hitbox(p);
+  if (CheckCollisionRecs(hitbox, rec)) {
     if (p->vel.y > 0) {
-      p->dest_rec.y = rec.y - p->dest_rec.height;
+      p->dest_rec.y =
+        rec.y - PLAYER_HITBOX_OFFSET_Y - PLAYER_HITBOX_HEIGHT;
       p->jumps = player_jumps;
       p->on_ground = 1;  // landed on top of something
       p->can_wall_jump = 1;
     } else if (p->vel.y < 0) {
-      p->dest_rec.y = rec.y + rec.height;
+      p->dest_rec.y = rec.y + rec.height - PLAYER_HITBOX_OFFSET_Y;
     }
     p->vel.y = 0;
   }
