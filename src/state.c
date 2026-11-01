@@ -122,7 +122,7 @@ get_colliding_message_object(const Map *map, Rectangle player_rec) {
     }
   }
   return NULL;
-}                                                                    //
+}  //
 static void apply_platform_collision_x(Game *game) {
   for (size_t i = 0; i < game->map->object_count; ++i) {
     MapObj *object = &game->map->objects[i];
@@ -168,14 +168,29 @@ static void kill_player(Game *game) {
 }
 static void
 gameplay_normal(Game *game, float dt, gameplay_state_t *state) {
-  if (game->p.dest_rec.y >= 1000) {
-    kill_player(game);
+  static bool debug_mode = false;
+  if (debug_mode) {
+    if (game->p.dest_rec.y >= 1000) {
+      kill_player(game);
+    }
+    if (IsKeyDown(KEY_LEFT)) {
+      game->p.dest_rec.x -= 300 * dt;
+    }
+    if (IsKeyDown(KEY_RIGHT)) {
+      game->p.dest_rec.x += 300 * dt;
+    }
+    if (IsKeyDown(KEY_UP)) {
+      game->p.dest_rec.y -= 300 * dt;
+    }
   }
+  if (IsKeyPressed(KEY_F3))
+    debug_mode = !debug_mode;
   update_map_objects(game->map, dt);
-  // update shader uniforms
-  apply_dash(&game->p, dt);
-  apply_gravity(&game->p, dt);
-  apply_velocity_x(&game->p, dt);
+  if (!debug_mode) {
+    apply_dash(&game->p, dt);
+    apply_gravity(&game->p, dt);
+    apply_velocity_x(&game->p, dt);
+  }
   game->p.left_col = 0;
   game->p.right_col = 0;
   set_active_sign_text(game, NULL);
@@ -186,7 +201,8 @@ gameplay_normal(Game *game, float dt, gameplay_state_t *state) {
     switch (cur_tile->layer) {
 
       case LR_FLAG:
-        if (CheckCollisionRecs(player_hitbox(&game->p), cur_tile->dest)) {
+        if (CheckCollisionRecs(player_hitbox(&game->p),
+                               cur_tile->dest)) {
           *state = GS_FADE_OUT;
         }
         break;
@@ -197,7 +213,8 @@ gameplay_normal(Game *game, float dt, gameplay_state_t *state) {
         apply_collision_x(&game->p, cur_tile->dest);
         break;
       case LR_CHECKPT:
-        if (CheckCollisionRecs(cur_tile->dest, player_hitbox(&game->p))) {
+        if (CheckCollisionRecs(cur_tile->dest,
+                               player_hitbox(&game->p))) {
           game->levels[game->current_level].starting_pos =
             (Vector2){cur_tile->dest.x, cur_tile->dest.y};
         }
@@ -217,13 +234,13 @@ gameplay_normal(Game *game, float dt, gameplay_state_t *state) {
   }
   apply_platform_collision_x(game);
   const MapObj *message_object =
-    get_colliding_message_object(
-      game->map, player_hitbox(&game->p));
+    get_colliding_message_object(game->map, player_hitbox(&game->p));
   if (message_object)
     set_active_sign_text(game, message_object->Sign.message);
 
   game->p.can_wall_jump = game->p.left_col || game->p.right_col;
-  apply_velocity_y(&game->p, dt);
+  if (!debug_mode)
+    apply_velocity_y(&game->p, dt);
   game->p.on_ground = 0;
   for (size_t i = 0; i < (game->map->width * game->map->height)
                            * game->map->layer_count;

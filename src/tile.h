@@ -6,7 +6,7 @@
 #define SPR_SIZE 16
 #define MAG_NUM "RAWMAP"
 typedef enum { 
-  LR_UNSEEN, // no interaction with anything
+  LR_UNSEEN, // background element no interaction with anything, drawn after background
   LR_TILES, 
   LR_COINS, 
   LR_FLAG, 
