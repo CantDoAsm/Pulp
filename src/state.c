@@ -92,24 +92,39 @@ static void main_menu_state(Game *game, Save *s) {
   EndDrawing();
 }
 
-static void apply_saved_state(Game *game, Save *s) {
+static bool apply_saved_state(Game *game, Save *s) {
   if (s->slot == 0) {
-    return;
+    return true;
   }
 
+  if (s->current_level < 0 || s->current_level >= LEVEL_COUNT) {
+    fprintf(stderr,
+            "Invalid saved level %d in save slot %d\n",
+            s->current_level,
+            s->slot);
+    return false;
+  }
+
+  Map *saved_map =
+    load_map_from_file(game->levels[s->current_level].path);
+  if (!saved_map) {
+    fprintf(stderr,
+            "Could not load level %d from save slot %d\n",
+            s->current_level,
+            s->slot);
+    return false;
+  }
+
+  free_map(game->map);
+  game->map = saved_map;
   game->p.coins = s->coins;
   game->current_level = s->current_level;
+  game->p.dest_rec.x =
+    game->levels[game->current_level].starting_pos.x;
+  game->p.dest_rec.y =
+    game->levels[game->current_level].starting_pos.y;
   set_active_sign_text(game, NULL);
-
-  if (game->current_level >= 0 && game->current_level < LEVEL_COUNT) {
-    free_map(game->map);
-    game->map =
-      load_map_from_file(game->levels[game->current_level].path);
-    game->p.dest_rec.x =
-      game->levels[game->current_level].starting_pos.x;
-    game->p.dest_rec.y =
-      game->levels[game->current_level].starting_pos.y;
-  }
+  return true;
 }
 
 static const MapObj *
@@ -328,12 +343,15 @@ static void gameplay_state(Game *game, Save *s) {
         break;
       }
       case GS_LOAD_LEVEL:
-        next_level(&game->current_level,
-                   &game->map,
-                   game->levels,
-                   &game->gs,
-                   &game->p,
-                   s);
+        if (!next_level(&game->current_level,
+                        &game->map,
+                        game->levels,
+                        &game->gs,
+                        &game->p,
+                        s)) {
+          game->should_close = true;
+          return;
+        }
         break;
       case GS_NORMAL:
         gameplay_normal(game, dt, &game->gs);
@@ -380,7 +398,10 @@ void run_game(void) {
         break;
       case ST_GAMEPLAY:
         if (!game.save_loaded && s.slot != 0) {
-          apply_saved_state(&game, &s);
+          if (!apply_saved_state(&game, &s)) {
+            game.should_close = true;
+            break;
+          }
           game.save_loaded = true;
         }
         gameplay_state(&game, &s);

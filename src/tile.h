@@ -22,6 +22,8 @@ typedef enum {
   newline
   width height layer_count tiles_per_row
   newline
+  RAWMAP 4 layer type ids, in tile layer order
+  newline
   the tilemap of each layer with an integer representing its src_rec
   newline and the other layer's tilemap if there is
   objects with their position, src_rec and variable(string or number)
@@ -70,6 +72,7 @@ typedef struct {
   size_t tiles_per_row;
   size_t object_count;
   Tile *tiles;
+  layer_t *layer_types;
   MapObj *objects;
   int ver;
 } Map;

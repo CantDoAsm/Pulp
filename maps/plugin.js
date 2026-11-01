@@ -7,17 +7,22 @@
  *          class: signs are exported as signs, moving platforms as
  *          platforms. More object types can be added to the dispatch
  *          table later.
+ * RAWMAP 4 added explicit tile layer types.
  */
 
 /*
  * RAWMAP Export Plugin for Tiled
  *
  * Format:
- * RAWMAP 3
+ * RAWMAP 4
  * <width> <height> <layer_count> <tiles_per_row>
+ * <tile layer types, in tile layer order>
  * <tile ids, one line per tile layer>
  * <object_count>
  * <objects...>
+ *
+ * Tile layer type ids match layer_t in tile.h: unseen 0, tiles 1, coins 2,
+ * flags 3, hazards 4, plants/grass 5, checkpoints 6.
  *
  * Every object starts with the same prefix:
  *   <kind> <layer> <src> <x> <y> <w> <h>
@@ -104,6 +109,23 @@ function objectPrefix(entry) {
            Math.round(obj.width) + " " + Math.round(obj.height);
 }
 
+function tileLayerType(layer) {
+    var types = {
+        "unseen": 0,
+        "tiles": 1,
+        "coins": 2,
+        "flags": 3,
+        "hazards": 4,
+        "plants": 5,
+        "grass": 5,
+        "checkpoints": 6
+    };
+    var name = layer.name.toLowerCase();
+    return Object.prototype.hasOwnProperty.call(types, name)
+        ? types[name]
+        : null;
+}
+
 var rawMapFormat = {
     name: "Raw Map (*.map)",
     extension: "map",
@@ -121,13 +143,18 @@ var rawMapFormat = {
         var height = map.height;
         var tilesPerRow = tileset.columnCount;
 
-        var layerCount = 0;
+        var layerTypes = [];
         for (var i = 0; i < map.layerCount; i++) {
-            if (map.layerAt(i).isTileLayer)
-                layerCount++;
+            var layer = map.layerAt(i);
+            if (layer.isTileLayer) {
+                var type = tileLayerType(layer);
+                if (type === null)
+                    return "Unknown tile layer name \"" + layer.name + "\".";
+                layerTypes.push(type);
+            }
         }
 
-        if (layerCount === 0)
+        if (layerTypes.length === 0)
             return "Map contains no tile layers.";
 
         // ---- collect objects and resolve their exporters before writing ----
@@ -153,8 +180,9 @@ var rawMapFormat = {
             return "Could not open file for writing: " + fileName;
         }
 
-        file.writeLine("RAWMAP 3");
-        file.writeLine(width + " " + height + " " + layerCount + " " + tilesPerRow);
+        file.writeLine("RAWMAP 4");
+        file.writeLine(width + " " + height + " " + layerTypes.length + " " + tilesPerRow);
+        file.writeLine(layerTypes.join(" "));
 
         // ---- tile layers ----
         for (var l = 0; l < map.layerCount; l++) {

@@ -7,12 +7,13 @@
 #include <string.h>
 #define TILE_EMPTY -1
 #define MIN_VER 1
-#define CUR_VER 3
+#define CUR_VER 4
 /*
  * rawmap versions
  * RAWMAP 1 added tiles and tile layers with vesrion & metadata
  * RAWMAP 2 added object support with only signs
  * RAWMAP 3 added object support for other types, currently moving platforms
+ * RAWMAP 4 added explicit tile layer types
  */
 static bool
 read_map_header(FILE *in_file, Map *map, const char *path) {
@@ -51,6 +52,30 @@ read_map_header(FILE *in_file, Map *map, const char *path) {
       || map->tiles_per_row == 0) {
     fprintf(stderr, "error: invalid map metadata in %s\n", path);
     return false;
+  }
+  if (map->ver >= 4) {
+    if (map->layer_count > SIZE_MAX / sizeof(*map->layer_types)) {
+      fprintf(stderr, "error: tile layer count overflow in %s\n", path);
+      return false;
+    }
+    map->layer_types =
+      malloc(map->layer_count * sizeof(*map->layer_types));
+    if (!map->layer_types) {
+      fprintf(stderr, "%s:%d: allocation failure\n", __FILE__, __LINE__);
+      return false;
+    }
+    for (size_t i = 0; i < map->layer_count; ++i) {
+      int layer_type;
+      if (fscanf(in_file, "%d", &layer_type) != 1
+          || layer_type < LR_UNSEEN || layer_type > LR_CHECKPT) {
+        fprintf(stderr,
+                "error: invalid tile layer type at index %zu in %s\n",
+                i,
+                path);
+        return false;
+      }
+      map->layer_types[i] = (layer_t)layer_type;
+    }
   }
   return true;
 }
@@ -109,7 +134,9 @@ read_map_tiles(FILE *in_file, Map *map, const char *path) {
             .y = (float)(source_row * SPR_SIZE),
             .width = SPR_SIZE,
             .height = SPR_SIZE},
-        .layer = (layer_t)(layer + LR_TILES)};
+        .layer = map->layer_types
+                   ? map->layer_types[layer]
+                   : (layer_t)(layer + LR_TILES)};
     }
   }
   return true;
@@ -143,14 +170,94 @@ read_map_objects(FILE *in_file, Map *map, const char *path) {
     return false;
   }
 
-  for (size_t i = 0; i < map->object_count; ++i) {
+  bool legacy_sign_records = false;
+  if (map->ver >= 2 && map->object_count > 0) {
+    fpos_t object_start;
+    char object_line[256];
     int type, src;
     size_t layer;
     float x, y, w, h;
 
-    if (!read_object_common(in_file, map->ver, &type, &layer, &src,
-                            &x, &y, &w, &h)) {
-      fprintf(stderr, "error: failed to read object %zu header in %s: %s\n", i, path, strerror(errno));
+    if (fgetpos(in_file, &object_start) != 0) {
+      fprintf(stderr, "error: failed to locate objects in %s\n", path);
+      return false;
+    }
+    skip_line(in_file);
+    if (!fgets(object_line, sizeof(object_line), in_file)) {
+      fprintf(stderr, "error: failed to read object header in %s\n", path);
+      return false;
+    }
+    if (map->ver >= 3) {
+      legacy_sign_records =
+        sscanf(object_line,
+               "%d %zu %d %f %f %f %f",
+               &type,
+               &layer,
+               &src,
+               &x,
+               &y,
+               &w,
+               &h)
+        != 7;
+    } else {
+      legacy_sign_records =
+        sscanf(object_line, "%d", &type) != 1
+        || (type != MO_SIGN && type != MO_PLATFORM);
+    }
+    if (fsetpos(in_file, &object_start) != 0) {
+      fprintf(stderr, "error: failed to restore object position in %s\n", path);
+      return false;
+    }
+    if (legacy_sign_records)
+      skip_line(in_file);
+  }
+
+  for (size_t i = 0; i < map->object_count; ++i) {
+    int type, src;
+    size_t layer;
+    float x, y, w, h;
+    size_t legacy_msg_len = 0;
+
+    if (legacy_sign_records) {
+      char object_line[256];
+      if (!fgets(object_line, sizeof(object_line), in_file)) {
+        fprintf(stderr,
+                "error: failed to read object %zu header in %s\n",
+                i,
+                path);
+        return false;
+      }
+      if (sscanf(object_line,
+                 "%d %f %f %f %f %zu",
+                 &src,
+                 &x,
+                 &y,
+                 &w,
+                 &h,
+                 &legacy_msg_len)
+          != 6) {
+        fprintf(stderr,
+                "error: failed to read legacy sign %zu in %s\n",
+                i,
+                path);
+        return false;
+      }
+      type = MO_SIGN;
+      layer = 0;
+    } else if (!read_object_common(in_file,
+                                   map->ver,
+                                   &type,
+                                   &layer,
+                                   &src,
+                                   &x,
+                                   &y,
+                                   &w,
+                                   &h)) {
+      fprintf(stderr,
+              "error: failed to read object %zu header in %s: %s\n",
+              i,
+              path,
+              strerror(errno));
       return false;
     }
 
@@ -167,12 +274,17 @@ read_map_objects(FILE *in_file, Map *map, const char *path) {
 
     switch (type) {
       case MO_SIGN: {
-        size_t msg_len;
-        if (fscanf(in_file, " %zu", &msg_len) != 1) {
-          fprintf(stderr, "error: failed to read sign %zu length in %s\n", i, path);
-          return false;
+        size_t msg_len = legacy_msg_len;
+        if (!legacy_sign_records) {
+          if (fscanf(in_file, " %zu", &msg_len) != 1) {
+            fprintf(stderr,
+                    "error: failed to read sign %zu length in %s\n",
+                    i,
+                    path);
+            return false;
+          }
+          skip_line(in_file);
         }
-        skip_line(in_file);
 
         char *message = NULL;
         if (msg_len > 0) {
@@ -267,6 +379,7 @@ for (size_t i = 0; i < map->object_count; ++i) {
     free(map->objects[i].Sign.message);
 }
   free(map->objects);
+  free(map->layer_types);
   free(map->tiles);
   free(map);
 }

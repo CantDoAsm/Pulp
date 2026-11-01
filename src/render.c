@@ -17,20 +17,27 @@ void draw_game(Game *game) {
   // Tiles
   BeginMode2D(game->camera);
   draw_all_tiles(game->map, game->sprite_sheet);
-  if (game->map->layer_count >= LR_PLANTS) {
+  bool has_plants = false;
+  size_t tile_count =
+    game->map->width * game->map->height * game->map->layer_count;
+  for (size_t i = 0; i < tile_count; ++i) {
+    if (game->map->tiles[i].layer == LR_PLANTS) {
+      has_plants = true;
+      break;
+    }
+  }
+  if (has_plants) {
     BeginShaderMode(game->grass_shader.shader);
-
-    size_t tiles_per_layer = game->map->width * game->map->height;
-    Tile *layer_tiles =
-      &game->map->tiles[(LR_PLANTS - 1) * tiles_per_layer];
-    for (size_t i = 0; i < tiles_per_layer; ++i) {
-      Tile *t = &layer_tiles[i];
-      DrawTexturePro(game->sprite_sheet,
-                     t->src,
-                     t->dest,
-                     (Vector2){0, 0},
-                     0.0f,
-                     WHITE);
+    for (size_t i = 0; i < tile_count; ++i) {
+      Tile *tile = &game->map->tiles[i];
+      if (tile->layer == LR_PLANTS) {
+        DrawTexturePro(game->sprite_sheet,
+                       tile->src,
+                       tile->dest,
+                       (Vector2){0, 0},
+                       0.0f,
+                       WHITE);
+      }
     }
     EndShaderMode();
   }

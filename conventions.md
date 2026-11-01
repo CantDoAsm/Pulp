@@ -6,6 +6,7 @@
 
 ## Naming Conventions
 
+- Spelling: The main spelling is united kingdom english.
 - Variables: variables use snake_case.
 - Functions: functions use snake_case.
 - Constants: constants use UPPER_SNAKE.

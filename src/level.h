@@ -12,7 +12,7 @@ typedef struct Level {
 } Level;
 
 void fade_out(float *alpha, float dt, gameplay_state_t *gs);
-void next_level(int *current_level,
+bool next_level(int *current_level,
                 Map **current_map,
                 Level *levels,
                 gameplay_state_t *gs,
