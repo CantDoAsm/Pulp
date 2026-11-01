@@ -2,9 +2,9 @@
 #define TILE_H
 #include <raylib.h>
 #include <stdio.h>
+#include <stdbool.h>
 #define SPR_SIZE 16
 #define MAG_NUM "RAWMAP"
-// clang-format off
 typedef enum { 
   LR_UNSEEN, // no interaction with anything
   LR_TILES, 
@@ -15,7 +15,6 @@ typedef enum {
   LR_CHECKPT,
   LR_EMPTY = -1,
 } layer_t;
-// clang-format on
 
 /*
   Map format:
@@ -49,7 +48,11 @@ typedef struct {
       char *message;
     } Sign;
     struct {
-
+      Vector2 point_a;
+      Vector2 point_b;
+      float speed_a_to_b;
+      float speed_b_to_a;
+      bool moving_a_to_b;
     } Platform;
   };
 

@@ -70,13 +70,13 @@ to require additional changes.
 
 ### Controller
 
-| Key              | Action      |
-| -----------      | ----------- |
-| Analog Left/Right| Walk        |
-| D-Pad Left/Right | Walk        |
-| A/X              | Jump        |
-| Start            | Pause       |
-| B/◯              | Dash        |
-| A/X              | Select(Menu)|
-| D-Pad Up/down    | Move(Menu)  |
-| Analog Up/Down   | Move(Menu)  |
+| Key                | Action      |
+| -----------        | ----------- |
+| Analogue Left/Right| Walk        |
+| D-Pad Left/Right   | Walk        |
+| A/X                | Jump        |
+| Start              | Pause       |
+| B/◯                | Dash        |
+| A/X                | Select(Menu)|
+| D-Pad Up/down      | Move(Menu)  |
+| Analogue Up/Down   | Move(Menu)  |
