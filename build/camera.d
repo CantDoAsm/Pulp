@@ -1,5 +1,5 @@
 camera.o: ../src/camera.c ../src/camera.h \
- ../vendor/raylib/include/raylib.h ../src/res.h
+ ../vendor/raylib/linux/include/raylib.h ../src/res.h
 ../src/camera.h:
-../vendor/raylib/include/raylib.h:
+../vendor/raylib/linux/include/raylib.h:
 ../src/res.h:

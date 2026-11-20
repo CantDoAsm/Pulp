@@ -10,7 +10,6 @@ Pulp is a small, retro style, 2D platformer game written in the C programming la
 - GNU Make
 - GCC or MinGW-w64 GCC
 - Git, for cloning the repository
-- Raylib development files, unless building on Linux with the vendored library
 
 ### Linux packages
 
@@ -28,24 +27,23 @@ Run the build from the `build` directory.
 
 ### Linux
 
-Linux is the primary supported platform. The build uses the vendored Raylib
-library, so a system Raylib package is not required.
+Linux is the primary supported platform.
 
 ```sh
 cd build
 make
-./main
+./pulp
 ```
 
 ### Windows
 
-Windows support requires MinGW-w64 GCC and Make. MSYS2 and its `pacman` package
-manager are recommended for installing the compiler and Raylib development files.
+Windows support requires MinGW-w64 Make. MSYS2 and its `pacman` package
+manager are recommended for installing the compiler.
 
 ```sh
 cd build
 make
-./main.exe
+pulp.exe
 ```
 
 ### Other platforms
