@@ -116,9 +116,15 @@ void update_menu(Menu *m,
      || IsGamepadButtonPressed(0, GAMEPAD_BUTTON_LEFT_FACE_UP));
   if (IsKeyPressed(KEY_S) || IsKeyPressed(KEY_DOWN) || gamepad_next) {
     m->index = (m->index + 1) % m->item_count;
+    if (arg && arg->config && arg->config->sfx_on) {
+      PlaySound(select_sound);
+    }
   }
   if (IsKeyPressed(KEY_W) || IsKeyPressed(KEY_UP) || gamepad_prev) {
     m->index = (m->index - 1 + m->item_count) % m->item_count;
+    if (arg && arg->config && arg->config->sfx_on) {
+      PlaySound(select_sound);
+    }
   }
 
   if (IsKeyPressed(KEY_ENTER) || gamepad_enter) {

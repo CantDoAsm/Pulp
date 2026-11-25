@@ -1,5 +1,6 @@
 #include "state.h"
-
+#define MAX_FPS 60
+#define INIT_RES 1280, 720
 #include <raylib.h>
 int main(void) {
   if (!FileExists("assets")) {
@@ -10,10 +11,10 @@ int main(void) {
 
   SetTraceLogLevel(LOG_WARNING);
   SetConfigFlags(FLAG_WINDOW_RESIZABLE);
-  InitWindow(1067, 600, "pulp");
+  InitWindow(INIT_RES, "pulp");
   InitAudioDevice();
   SetWindowState(FLAG_WINDOW_MAXIMIZED);
-  SetTargetFPS(60);
+  SetTargetFPS(MAX_FPS);
   SetExitKey(KEY_NULL);
 
   run_game();
