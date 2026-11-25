@@ -2,7 +2,11 @@
 
 #include <math.h>
 #include <raylib.h>
-static int player_jumps = 1;
+
+static int get_max_jumps(const Player *p) {
+  return p->double_jump_unlocked ? 2 : 1;
+}
+
 void update_player_timers(Player *p, float dt) {
   if (p->on_ground) {
     p->coyote_timer = 0.0f;
@@ -54,9 +58,12 @@ void move_player(Player *p, float dt) {
   update_player_timers(p, dt);
 
   int can_jump = p->on_ground || (p->coyote_timer < p->coyote_time);
+  int can_double_jump =
+    p->double_jump_unlocked && p->jumps < get_max_jumps(p);
   int wants_jump = p->jump_buffer_timer < p->jump_buffer_time;
 
-  if (wants_jump && can_jump && p->jumps > 0) {
+  if (wants_jump && p->jumps > 0
+      && (can_jump || can_double_jump)) {
     p->vel.y = -p->spd.y;
     p->jumps--;
     p->coyote_timer = p->coyote_time;
@@ -142,8 +149,6 @@ void draw_player(Player p) {
   }
 
   Rectangle draw_rec = p.dest_rec;
-  draw_rec.x = floorf(draw_rec.x);
-  draw_rec.y = floorf(draw_rec.y);
 
   DrawTexturePro(
     active_texture, src_rec, draw_rec, (Vector2){0, 0}, 0, WHITE);
@@ -170,7 +175,7 @@ void apply_collision_y(Player *p, Rectangle rec) {
     if (p->vel.y > 0) {
       p->dest_rec.y =
         rec.y - PLAYER_HITBOX_OFFSET_Y - PLAYER_HITBOX_HEIGHT;
-      p->jumps = player_jumps;
+      p->jumps = get_max_jumps(p);
       p->on_ground = 1;  // landed on top of something
       p->can_wall_jump = 1;
     } else if (p->vel.y < 0) {

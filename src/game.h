@@ -37,10 +37,14 @@ typedef struct {
   Texture2D menu_background;
   RenderTexture2D target;
   Font font;
-  Music track;
   Sound menu_select_sound;
+  Sound fruit_pickup_sound;
   Config settings;
   bool music_playing;
+  int music_level;
+  int music_fade_level;
+  float music_fade_progress;
+  float double_jump_notification_timer;
   // the settings menu is shown instead of the menu of the current
   // state
   bool in_settings;

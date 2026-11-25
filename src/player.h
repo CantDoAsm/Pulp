@@ -2,6 +2,7 @@
 #define PLAYER_H
 #include "asset.h"
 
+#include <math.h>
 #include <raylib.h>
 #include <stdbool.h>
 #define GRAVITY 2000.0f
@@ -12,12 +13,16 @@
 #define PLAYER_HITBOX_OFFSET_Y 1.0f
 #define PLAYER_HITBOX_WIDTH 9.0f
 #define PLAYER_HITBOX_HEIGHT 15.0f
-
+#define PLAYER_SPEED_X 150
+#define PLAYER_SPEED_Y 438.17f // pixels per second,
+//top height (v = sqrt(2(gravity . height))) == ~47
 #define INIT_PLAYER                                                  \
   (Player) {                                                         \
     .dest_rec = {20, 20, 16, 16}, .src_rec = {0, 0, 16, 16},         \
-    .vel = {0, 0}, .spd = {150.0f, 438.17f}, .direction = 1,         \
-    .jumps = 2, .frame_index = 0, .can_wall_jump = 1,                \
+    .vel = {0, 0}, .spd = {PLAYER_SPEED_X, PLAYER_SPEED_Y},          \
+    .direction = 1,                                                  \
+    .jumps = 1, .double_jump_unlocked = false,                       \
+    .frame_index = 0, .can_wall_jump = 1,                            \
     .animation_timer = 0.0f, .animation_speed = 0.12f,               \
     .cooldown = 0.0f, .dash_time = 0.0f, .is_dashing = false,        \
     .coins = 0, .coyote_time = 0.1f, .jump_buffer_time = 0.1f,       \
@@ -51,6 +56,7 @@ typedef struct {
   int frame_index;
   int coins;
   int on_ground;
+  bool double_jump_unlocked;
   float ground_accel;
   float ground_decel;
   float air_accel;

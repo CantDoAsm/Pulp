@@ -54,6 +54,27 @@ void draw_game(Game *game) {
     draw_coin_hud(&game->p, game->sprite_sheet, game->font);
     draw_dash_hud(&game->p);
   }
+  if (game->double_jump_notification_timer > 0.0f) {
+    const char *notification = "double jump unlocked!";
+    const float font_size = 64.0f;
+    Vector2 text_size =
+      MeasureTextEx(game->font, notification, font_size, 1.0f);
+    Vector2 text_position = {
+      ((float)INTERNAL_WIDTH - text_size.x) / 2.0f,
+      64.0f};
+    DrawTextEx(game->font,
+               notification,
+               (Vector2){text_position.x + 3.0f, text_position.y + 3.0f},
+               font_size,
+               1.0f,
+               BLACK);
+    DrawTextEx(game->font,
+               notification,
+               text_position,
+               font_size,
+               1.0f,
+               GOLD);
+  }
 
   DrawRectangleRec(
     (Rectangle){0, 0, (float)INTERNAL_WIDTH, (float)INTERNAL_HEIGHT},

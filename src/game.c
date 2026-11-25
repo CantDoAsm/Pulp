@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #define MENU_FONT_SIZE 80
 #define SETTINGS_MENU_FONT_SIZE 40
+#define CAMERA_ZOOM 3
 bool init_game(Game *game) {
   Level *levels = malloc(sizeof(Level) * 4);
   if (!levels) {
@@ -15,15 +16,19 @@ bool init_game(Game *game) {
     return false;
   }
   levels[0] = (Level){.starting_pos = (Vector2){0, 148},
-                      .path = ASSET("maps/one.map")};
-  levels[1] = (Level){.starting_pos = (Vector2){0, -30},
-                      .path = ASSET("maps/two.map")};
+                      .path = ASSET("maps/one.map"),
+                      .track = LoadMusicStream(ASSET("audio/level_one.ogg"))};
+  levels[1] = (Level){.starting_pos = (Vector2){0, 265},
+                      .path = ASSET("maps/two.map"),
+                      .track = LoadMusicStream(ASSET("audio/level_two.ogg"))};
   levels[2] = (Level){
     .starting_pos = (Vector2){0, -10},
     .path = ASSET("maps/three.map"),
+    .track = LoadMusicStream(ASSET("audio/level_three.ogg")),
   };
   levels[3] = (Level){.starting_pos = (Vector2){3, 3},
-                      .path = ASSET("maps/four.map")};
+                      .path = ASSET("maps/four.map"),
+                      .track = LoadMusicStream(ASSET("audio/level_four.ogg"))};
   *game =
     (Game){
       .alpha = 0,
@@ -101,12 +106,12 @@ bool init_game(Game *game) {
         LoadTexture(ASSET("sprites/background.png")),
       .menu_background =
         LoadTexture(ASSET("sprites/menu_background.png")),
-      .camera = (Camera2D){.rotation = 0, .zoom = 4},
+      .camera = (Camera2D){.rotation = 0, .zoom = CAMERA_ZOOM},
       .p = INIT_PLAYER,
       .map = load_map_from_file(levels[0].path),
       .font = LoadFont(ASSET("fonts/font.fnt")),
-      .track = LoadMusicStream(ASSET("audio/track.ogg")),
       .menu_select_sound = LoadSound(ASSET("audio/select.wav")),
+      .fruit_pickup_sound = LoadSound(ASSET("audio/pickup.wav")),
       .settings =
         (Config){
           .sfx_on = true,
@@ -115,11 +120,16 @@ bool init_game(Game *game) {
           .death_menu = true,
         },
       .music_playing = false,
+      .music_level = -1,
+      .music_fade_level = -1,
+      .music_fade_progress = 0.0f,
+      .double_jump_notification_timer = 0.0f,
       .in_settings = false,
       .active_sign_text = {0},
   };
   init_grass_shader(&game->grass_shader);
-  SetMusicVolume(game->track, MUSIC_VOLUME);
+  for (int i = 0; i < LEVEL_COUNT; ++i)
+    SetMusicVolume(game->levels[i].track, MUSIC_VOLUME);
   SetTextureFilter(game->sprite_sheet, TEXTURE_FILTER_POINT);
   SetTextureFilter(game->p.texture, TEXTURE_FILTER_POINT);
   SetTextureFilter(game->p.dash_texture, TEXTURE_FILTER_POINT);
@@ -148,7 +158,12 @@ bool init_game(Game *game) {
       || !IsTextureValid(game->p.dead_texture)
       || !IsTextureValid(game->font.texture)
       || !IsTextureValid(game->target.texture)
+      || !IsMusicValid(game->levels[0].track)
+      || !IsMusicValid(game->levels[1].track)
+      || !IsMusicValid(game->levels[2].track)
+      || !IsMusicValid(game->levels[3].track)
       || !IsSoundValid(game->menu_select_sound)
+      || !IsSoundValid(game->fruit_pickup_sound)
       || !IsSoundValid(game->p.dash_sound)
       || !IsSoundValid(game->p.died_sound)) {
     fprintf(stderr, "Game resource initialisation failed\n");
@@ -156,10 +171,13 @@ bool init_game(Game *game) {
     return false;
   }
 
+  SetSoundVolume(game->p.jump_sound, 0.3f);
   return true;
 }
 void free_game(Game *game) {
   free_map(game->map);
+  for (int i = 0; i < LEVEL_COUNT; ++i)
+    UnloadMusicStream(game->levels[i].track);
   free(game->levels);
   UnloadTexture(game->sprite_sheet);
   UnloadTexture(game->background_texture);
@@ -174,8 +192,8 @@ void free_game(Game *game) {
   UnloadSound(game->p.dash_sound);
   UnloadSound(game->p.died_sound);
   UnloadSound(game->menu_select_sound);
+  UnloadSound(game->fruit_pickup_sound);
   UnloadShader(game->grass_shader.shader);
   UnloadFont(game->font);
-  UnloadMusicStream(game->track);
   UnloadRenderTexture(game->target);
 }

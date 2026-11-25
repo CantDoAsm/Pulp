@@ -114,6 +114,10 @@ static bool parse_line(Token *tokens, Save *s, Config *c) {
         if (s) {
           s->current_level = tokens[i + 2].val;
         }
+      } else if (strcmp(tokens[i].ident, "double_jump_unlocked") == 0) {
+        if (s) {
+          s->double_jump_unlocked = tokens[i + 2].val != 0;
+        }
       } else if (strcmp(tokens[i].ident, "sfx_on") == 0) {
         if (c) {
           c->sfx_on = tokens[i + 2].val != 0;
@@ -168,6 +172,11 @@ static bool parse_file(const char *path, Save *s, Config *c) {
 }
 
 bool load_save_from_file(Save *s, const char *path) {
+  if (!s || !path) {
+    fprintf(stderr, "load_save_from_file: save and path are required\n");
+    return false;
+  }
+  s->double_jump_unlocked = false;
   return parse_file(path, s, NULL);
 }
 
@@ -195,9 +204,19 @@ bool save_progress(Save s) {
     fprintf(stderr, "Can't open file\n");
     return false;
   }
-  fprintf(fp, "coins: %d\n", s.coins);
-  fprintf(fp, "current_level: %d\n", s.current_level);
-  fclose(fp);
+  bool write_ok =
+    fprintf(fp, "coins: %d\n", s.coins) >= 0
+    && fprintf(fp, "current_level: %d\n", s.current_level) >= 0
+    && fprintf(fp,
+               "double_jump_unlocked: %d\n",
+               s.double_jump_unlocked ? 1 : 0)
+         >= 0;
+  if (fclose(fp) != 0)
+    write_ok = false;
+  if (!write_ok) {
+    fprintf(stderr, "Could not finish writing save file '%s'\n", save_path);
+    return false;
+  }
   return true;
 }
 bool save_settings(Config c, const char *path) {
