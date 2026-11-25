@@ -62,8 +62,9 @@ $(TARGET): $(OBJS)
 # Clean up generated files
 clean:
 	$(RM) $(OBJS) $(DEPS) $(TARGET)
-
+run:
+	MANGOHUD_DLSYM=1 MANGOHUD_CONFIG=full mangohud ./$(TARGET)
 # Phony targets
-.PHONY: all clean
+.PHONY: all clean run
 
 -include $(DEPS)
