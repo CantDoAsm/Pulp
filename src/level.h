@@ -9,6 +9,7 @@
 typedef struct Level {
   Vector2 starting_pos;
   const char *path;
+  Music track;
 } Level;
 
 void fade_out(float *alpha, float dt, gameplay_state_t *gs);
