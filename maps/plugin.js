@@ -1,4 +1,5 @@
 /*
+ * pulp video game tiled plugin for generating 'rawmap' files for level data
  * rawmap versions
  * RAWMAP 1 added tiles and tile layers with version & metadata
  * RAWMAP 2 added object support (signs only)
@@ -8,13 +9,14 @@
  *          platforms. More object types can be added to the dispatch
  *          table later.
  * RAWMAP 4 added explicit tile layer types.
+ * RAWMAP 5 added external decoration images.
  */
 
 /*
  * RAWMAP Export Plugin for Tiled
  *
  * Format:
- * RAWMAP 4
+ * RAWMAP 5
  * <width> <height> <layer_count> <tiles_per_row>
  * <tile layer types, in tile layer order>
  * <tile ids, one line per tile layer>
@@ -39,12 +41,21 @@
  *   kind 1, Platform:
  *     ... (<ax>, <ay>) (<bx>, <by>) <speed_a_to_b> <speed_b_to_a> <moving_a_to_b>
  *
+ *   kind 2, Decoration:
+ *     ... <image_path_len>
+ *     <image_path>
+ *
+ *   kind 3, Fruit: no additional fields
+ *
  * Sign custom properties:     src (if not a tile object), msg
  * Platform custom properties: src (if not a tile object), b_x, b_y,
  *                             speed_a_to_b, speed_b_to_a, moving_a_to_b
  *                             (point A is the object's position; b_x/b_y
  *                             are world coordinates; speeds are pixels/sec)
  * Platform segments that use matching routes and speeds move together.
+ * Decoration custom properties: image (path relative to assets/)
+ * Decoration images are loaded separately from the main spritesheet.
+ * Their top edge is calculated from Tiled's bottom-left object position.
  *
  * Adding a new object type:
  *   1. Add an entry to objectExporters keyed by the Tiled class name:
@@ -59,6 +70,10 @@
 
 function num(v, def) {
     return (v === undefined || v === null || isNaN(Number(v))) ? def : Number(v);
+}
+
+function utf8ByteLength(value) {
+    return unescape(encodeURIComponent(value)).length;
 }
 
 var objectExporters = {
@@ -92,6 +107,22 @@ var objectExporters = {
                 speedAB + " " + speedBA + " " + movingAB
             );
         }
+    },
+
+    "Decoration": {
+        kind: 2,
+        write: function(file, obj, prefix) {
+            var image = obj.property("image");
+            file.writeLine(prefix + " " + utf8ByteLength(image));
+            file.writeLine(image);
+        }
+    },
+
+    "Fruit": {
+        kind: 3,
+        write: function(file, obj, prefix) {
+            file.writeLine(prefix);
+        }
     }
 };
 
@@ -103,9 +134,13 @@ function objectClassOf(obj) {
 
 function objectPrefix(entry) {
     var obj = entry.obj;
-    var src = obj.tile ? obj.tile.id : num(obj.property("src"), 0);
+    var src = entry.exporter.kind === 2 ? 0
+        : (obj.tile ? obj.tile.id : num(obj.property("src"), 0));
+    var y = obj.y;
+    if (entry.exporter.kind === 2)
+        y -= obj.height;
     return entry.exporter.kind + " " + entry.layer + " " + src + " " +
-           Math.round(obj.x) + " " + Math.round(obj.y) + " " +
+           Math.round(obj.x) + " " + Math.round(y) + " " +
            Math.round(obj.width) + " " + Math.round(obj.height);
 }
 
@@ -169,6 +204,11 @@ var rawMapFormat = {
                 if (!objectExporters.hasOwnProperty(cls))
                     return "No exporter for object class \"" + cls + "\" (layer \"" +
                            oLayer.name + "\", object id " + o.id + ").";
+                if (cls === "Decoration" &&
+                    (typeof o.property("image") !== "string" ||
+                     o.property("image").length === 0))
+                    return "Decoration object " + o.id +
+                           " requires an image path relative to assets/.";
                 objects.push({ obj: o, layer: ol, exporter: objectExporters[cls] });
             }
         }
@@ -180,7 +220,7 @@ var rawMapFormat = {
             return "Could not open file for writing: " + fileName;
         }
 
-        file.writeLine("RAWMAP 4");
+        file.writeLine("RAWMAP 5");
         file.writeLine(width + " " + height + " " + layerTypes.length + " " + tilesPerRow);
         file.writeLine(layerTypes.join(" "));
 

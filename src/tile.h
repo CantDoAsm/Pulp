@@ -22,7 +22,7 @@ typedef enum {
   newline
   width height layer_count tiles_per_row
   newline
-  RAWMAP 4 layer type ids, in tile layer order
+  RAWMAP 4+ layer type ids, in tile layer order
   newline
   the tilemap of each layer with an integer representing its src_rec
   newline and the other layer's tilemap if there is
@@ -38,6 +38,8 @@ typedef struct {
 typedef enum {
   MO_SIGN,
   MO_PLATFORM,
+  MO_DECORATION,
+  MO_FRUIT,
 } mapobj_t;
 
 typedef struct {
@@ -46,10 +48,14 @@ typedef struct {
   size_t layer;
   Rectangle src_rec;
   Rectangle dest;
+  Texture2D texture;
   union {
     struct {
       char *message;
     } Sign;
+    struct {
+      bool collected;
+    } Fruit;
     struct {
       Vector2 point_a;
       Vector2 point_b;

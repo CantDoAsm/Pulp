@@ -2,6 +2,7 @@
 #include "coin.h"
 #include "level.h"
 #include "over.h"
+#include <math.h>
 #include <raylib.h>
 #include <stdint.h>
 #include <string.h>
@@ -28,14 +29,59 @@ static void set_active_sign_text(Game *game, const char *text) {
   game->active_sign_text[SIGN_TEXT_MAX - 1] = '\0';
 }
 
-static void set_music_playing(Game *game, bool playing) {
-  if (playing == game->music_playing)
+static void set_music_playing(Game *game, bool playing, float dt) {
+  if (!playing) {
+    if (game->music_playing) {
+      StopMusicStream(game->levels[game->music_level].track);
+      game->music_playing = false;
+      game->music_level = -1;
+    }
+    if (game->music_fade_level >= 0) {
+      StopMusicStream(game->levels[game->music_fade_level].track);
+      game->music_fade_level = -1;
+      game->music_fade_progress = 0.0f;
+    }
     return;
-  game->music_playing = playing;
-  if (playing) {
-    PlayMusicStream(game->track);
-  } else {
-    StopMusicStream(game->track);
+  }
+
+  if (!game->music_playing) {
+    game->music_level = game->current_level;
+    PlayMusicStream(game->levels[game->music_level].track);
+    SetMusicVolume(game->levels[game->music_level].track, MUSIC_VOLUME);
+    game->music_playing = true;
+  }
+
+  if (game->music_fade_level >= 0
+      && game->current_level != game->music_fade_level) {
+    StopMusicStream(game->levels[game->music_fade_level].track);
+    game->music_fade_level = -1;
+    game->music_fade_progress = 0.0f;
+    SetMusicVolume(game->levels[game->music_level].track, MUSIC_VOLUME);
+  }
+
+  if (game->music_fade_level < 0
+      && game->music_level != game->current_level) {
+    game->music_fade_level = game->current_level;
+    game->music_fade_progress = 0.0f;
+    PlayMusicStream(game->levels[game->music_fade_level].track);
+    SetMusicVolume(game->levels[game->music_fade_level].track, 0.0f);
+  }
+
+  if (game->music_fade_level >= 0) {
+    const float fade_duration = 0.75f;
+    game->music_fade_progress += dt / fade_duration;
+    if (game->music_fade_progress >= 1.0f) {
+      StopMusicStream(game->levels[game->music_level].track);
+      game->music_level = game->music_fade_level;
+      game->music_fade_level = -1;
+      game->music_fade_progress = 0.0f;
+      SetMusicVolume(game->levels[game->music_level].track, MUSIC_VOLUME);
+    } else {
+      SetMusicVolume(game->levels[game->music_level].track,
+                     MUSIC_VOLUME * (1.0f - game->music_fade_progress));
+      SetMusicVolume(game->levels[game->music_fade_level].track,
+                     MUSIC_VOLUME * game->music_fade_progress);
+    }
   }
 }
 
@@ -118,7 +164,14 @@ static bool apply_saved_state(Game *game, Save *s) {
   free_map(game->map);
   game->map = saved_map;
   game->p.coins = s->coins;
+  game->p.double_jump_unlocked = s->double_jump_unlocked;
+  game->p.jumps = s->double_jump_unlocked ? 2 : 1;
   game->current_level = s->current_level;
+  for (size_t i = 0; i < game->map->object_count; ++i) {
+    MapObj *object = &game->map->objects[i];
+    if (object->type == MO_FRUIT)
+      object->Fruit.collected = s->double_jump_unlocked;
+  }
   game->p.dest_rec.x =
     game->levels[game->current_level].starting_pos.x;
   game->p.dest_rec.y =
@@ -146,12 +199,104 @@ static void apply_platform_collision_x(Game *game) {
   }
 }
 
-static void apply_platform_collision_y(Game *game) {
+static void apply_platform_collision_y(Game *game,
+                                       Rectangle previous_hitbox) {
+  Rectangle hitbox = player_hitbox(&game->p);
   for (size_t i = 0; i < game->map->object_count; ++i) {
     MapObj *object = &game->map->objects[i];
-    if (object->type == MO_PLATFORM)
-      apply_collision_y(&game->p, object->dest);
+    if (object->type != MO_PLATFORM)
+      continue;
+
+    Rectangle previous = object->Platform.frame_start;
+    Rectangle current = object->dest;
+    float overlap =
+      fminf(hitbox.x + hitbox.width, current.x + current.width)
+      - fmaxf(hitbox.x, current.x);
+    if (overlap <= 0.0f)
+      continue;
+
+    float relative_y = game->p.vel.y - object->Platform.velocity.y;
+    float previous_bottom =
+      previous_hitbox.y + previous_hitbox.height;
+    float current_bottom = hitbox.y + hitbox.height;
+    bool crossed_top =
+      previous_bottom <= previous.y + 0.01f
+      && current_bottom >= current.y - 0.01f;
+    bool crossed_bottom =
+      previous_hitbox.y >= previous.y + previous.height - 0.01f
+      && hitbox.y <= current.y + current.height + 0.01f;
+    if (relative_y > 0.0f && crossed_top) {
+      game->p.dest_rec.y =
+        current.y - PLAYER_HITBOX_OFFSET_Y - PLAYER_HITBOX_HEIGHT;
+      game->p.jumps = game->p.double_jump_unlocked ? 2 : 1;
+      game->p.on_ground = 1;
+      game->p.can_wall_jump = 1;
+      game->p.vel.y = 0.0f;
+      hitbox = player_hitbox(&game->p);
+    } else if (relative_y < 0.0f && crossed_bottom) {
+      game->p.dest_rec.y =
+        current.y + current.height - PLAYER_HITBOX_OFFSET_Y;
+      game->p.vel.y = 0.0f;
+      hitbox = player_hitbox(&game->p);
+    }
   }
+}
+
+static bool carry_player_with_platform(Game *game) {
+  Player *player = &game->p;
+  if (!player->on_ground || player->vel.y < 0.0f)
+    return false;
+
+  Rectangle hitbox = player_hitbox(player);
+  float bottom = hitbox.y + hitbox.height;
+  MapObj *support = NULL;
+  float support_overlap = 0.0f;
+  for (size_t i = 0; i < game->map->object_count; ++i) {
+    MapObj *object = &game->map->objects[i];
+    if (object->type != MO_PLATFORM)
+      continue;
+
+    Rectangle previous = object->Platform.frame_start;
+    if (fabsf(bottom - previous.y) > 1.0f)
+      continue;
+    float overlap =
+      fminf(hitbox.x + hitbox.width, previous.x + previous.width)
+      - fmaxf(hitbox.x, previous.x);
+    if (overlap > support_overlap) {
+      support = object;
+      support_overlap = overlap;
+    }
+  }
+
+  if (support) {
+    player->dest_rec.x +=
+      support->dest.x - support->Platform.frame_start.x;
+    player->dest_rec.y =
+      support->dest.y - PLAYER_HITBOX_OFFSET_Y
+      - PLAYER_HITBOX_HEIGHT;
+    player->vel.y = 0.0f;
+    return true;
+  }
+  return false;
+}
+
+static bool player_on_platform(const Game *game) {
+  Rectangle hitbox = player_hitbox(&game->p);
+  float bottom = hitbox.y + hitbox.height;
+  for (size_t i = 0; i < game->map->object_count; ++i) {
+    const MapObj *object = &game->map->objects[i];
+    if (object->type != MO_PLATFORM
+        || fabsf(bottom - object->dest.y) > 0.01f) {
+      continue;
+    }
+
+    float overlap =
+      fminf(hitbox.x + hitbox.width, object->dest.x + object->dest.width)
+      - fmaxf(hitbox.x, object->dest.x);
+    if (overlap > 0.0f)
+      return true;
+  }
+  return false;
 }
 
 static Rectangle get_hazard_collision_rec(const Tile *tile) {
@@ -182,12 +327,16 @@ static void kill_player(Game *game) {
   game->gs = GS_OVER_FADE_OUT;
 }
 static void
-gameplay_normal(Game *game, float dt, gameplay_state_t *state) {
+gameplay_normal(Game *game,
+                Save *save,
+                float dt,
+                gameplay_state_t *state) {
   static bool debug_mode = false;
+  if (game->p.dest_rec.y >= 1000) {
+    kill_player(game);
+  }
   if (debug_mode) {
-    if (game->p.dest_rec.y >= 1000) {
-      kill_player(game);
-    }
+    printf("x: %f, y: %f", game->p.dest_rec.x, game->p.dest_rec.y);
     if (IsKeyDown(KEY_LEFT)) {
       game->p.dest_rec.x -= 300 * dt;
     }
@@ -197,18 +346,46 @@ gameplay_normal(Game *game, float dt, gameplay_state_t *state) {
     if (IsKeyDown(KEY_UP)) {
       game->p.dest_rec.y -= 300 * dt;
     }
+    if (IsKeyDown(KEY_DOWN)) {
+      game->p.dest_rec.y += 300 * dt;
+    }
+    
   }
   if (IsKeyPressed(KEY_F3))
     debug_mode = !debug_mode;
   update_map_objects(game->map, dt);
+  bool carried_by_platform = carry_player_with_platform(game);
   if (!debug_mode) {
     apply_dash(&game->p, dt);
-    apply_gravity(&game->p, dt);
+    if (!carried_by_platform)
+      apply_gravity(&game->p, dt);
     apply_velocity_x(&game->p, dt);
   }
   game->p.left_col = 0;
   game->p.right_col = 0;
   set_active_sign_text(game, NULL);
+  Rectangle player_rec = player_hitbox(&game->p);
+  for (size_t i = 0; i < game->map->object_count; ++i) {
+    MapObj *object = &game->map->objects[i];
+    if (object->type != MO_FRUIT || object->Fruit.collected
+        || !CheckCollisionRecs(player_rec, object->dest)) {
+      continue;
+    }
+
+    object->Fruit.collected = true;
+    game->p.double_jump_unlocked = true;
+    game->p.jumps =
+      game->p.on_ground ? 2 : (game->p.jumps < 1 ? 1 : 2);
+    game->double_jump_notification_timer = 1.0f;
+    if (game->p.sfx_on)
+      PlaySound(game->fruit_pickup_sound);
+    save->double_jump_unlocked = true;
+    if (save->slot != 0 && !save_progress(*save)) {
+      fprintf(stderr,
+              "Could not save double-jump unlock for save slot %d\n",
+              save->slot);
+    }
+  }
   for (size_t i = 0; i < (game->map->width * game->map->height)
                            * game->map->layer_count;
        ++i) {
@@ -254,7 +431,8 @@ gameplay_normal(Game *game, float dt, gameplay_state_t *state) {
     set_active_sign_text(game, message_object->Sign.message);
 
   game->p.can_wall_jump = game->p.left_col || game->p.right_col;
-  if (!debug_mode)
+  Rectangle previous_y_hitbox = player_hitbox(&game->p);
+  if (!debug_mode && !carried_by_platform)
     apply_velocity_y(&game->p, dt);
   game->p.on_ground = 0;
   for (size_t i = 0; i < (game->map->width * game->map->height)
@@ -263,13 +441,23 @@ gameplay_normal(Game *game, float dt, gameplay_state_t *state) {
     if (game->map->tiles[i].layer == LR_TILES)
       apply_collision_y(&game->p, game->map->tiles[i].dest);
   }
-  apply_platform_collision_y(game);
+  if (!carried_by_platform)
+    apply_platform_collision_y(game, previous_y_hitbox);
+  if (carried_by_platform && player_on_platform(game)) {
+    game->p.on_ground = 1;
+    game->p.vel.y = 0.0f;
+  }
   update_camera(&game->camera, game->p.dest_rec, dt);
   update_player_animation(&game->p, dt);
   move_player(&game->p, dt);
 }
 static void gameplay_state(Game *game, Save *s) {
   float dt = GetFrameTime();
+  if (game->double_jump_notification_timer > 0.0f) {
+    game->double_jump_notification_timer -= dt;
+    if (game->double_jump_notification_timer < 0.0f)
+      game->double_jump_notification_timer = 0.0f;
+  }
   if (IsKeyPressed(KEY_F3))
     toggle_player_hitbox_debug(&game->p);
   update_grass_shader(&game->grass_shader, dt);
@@ -354,7 +542,7 @@ static void gameplay_state(Game *game, Save *s) {
         }
         break;
       case GS_NORMAL:
-        gameplay_normal(game, dt, &game->gs);
+        gameplay_normal(game, s, dt, &game->gs);
         break;
       default:
         fprintf(stderr, "Unknown game state value '%d'", game->gs);
@@ -412,13 +600,18 @@ void run_game(void) {
     }
     // the music only plays while the gameplay is on
     set_music_playing(
-      &game, game.state == ST_GAMEPLAY && game.settings.music_on);
+      &game,
+      game.state == ST_GAMEPLAY && game.settings.music_on,
+      GetFrameTime());
     if (game.music_playing) {
       // keeps the stream buffer filled, has to be called every frame
-      UpdateMusicStream(game.track);
+      UpdateMusicStream(game.levels[game.music_level].track);
+      if (game.music_fade_level >= 0) {
+        UpdateMusicStream(game.levels[game.music_fade_level].track);
+      }
     }
   }
-  set_music_playing(&game, false);
+  set_music_playing(&game, false, 0.0f);
   if (s.slot != 0) {
     // the progress of the slot is kept for the next session of the
     // game
