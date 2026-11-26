@@ -8,7 +8,6 @@
 #include <stdlib.h>
 #define MENU_FONT_SIZE 80
 #define SETTINGS_MENU_FONT_SIZE 40
-#define CAMERA_ZOOM 3
 bool init_game(Game *game) {
   Level *levels = malloc(sizeof(Level) * 4);
   if (!levels) {
@@ -120,22 +119,34 @@ bool init_game(Game *game) {
           .death_menu = true,
         },
       .music_playing = false,
+      .ending_track = LoadMusicStream(ASSET("audio/ending.ogg")),
+      .ending_music_playing = false,
+      .music_fading_to_ending = false,
+      .ending_music_fade_progress = 0.0f,
       .music_level = -1,
       .music_fade_level = -1,
       .music_fade_progress = 0.0f,
       .double_jump_notification_timer = 0.0f,
+      .ending_phase = ENDING_NONE,
+      .ending_timer = 0.0f,
+      .ending_position = {0.0f, 0.0f},
+      .ending_tree_texture =
+        LoadTexture(ASSET("sprites/tree.png")),
       .in_settings = false,
       .active_sign_text = {0},
   };
   init_grass_shader(&game->grass_shader);
   for (int i = 0; i < LEVEL_COUNT; ++i)
     SetMusicVolume(game->levels[i].track, MUSIC_VOLUME);
+  SetMusicVolume(game->ending_track, MUSIC_VOLUME);
   SetTextureFilter(game->sprite_sheet, TEXTURE_FILTER_POINT);
   SetTextureFilter(game->p.texture, TEXTURE_FILTER_POINT);
   SetTextureFilter(game->p.dash_texture, TEXTURE_FILTER_POINT);
   SetTextureFilter(game->p.jump_texture, TEXTURE_FILTER_POINT);
   SetTextureFilter(game->p.walk_texture, TEXTURE_FILTER_POINT);
   SetTextureFilter(game->p.dead_texture, TEXTURE_FILTER_POINT);
+  SetTextureFilter(game->p.down_texture, TEXTURE_FILTER_POINT);
+  SetTextureFilter(game->ending_tree_texture, TEXTURE_FILTER_POINT);
   SetTextureFilter(game->font.texture, TEXTURE_FILTER_POINT);
 
   game->target = LoadRenderTexture(INTERNAL_WIDTH, INTERNAL_HEIGHT);
@@ -156,12 +167,15 @@ bool init_game(Game *game) {
       || !IsTextureValid(game->p.jump_texture)
       || !IsTextureValid(game->p.dash_texture)
       || !IsTextureValid(game->p.dead_texture)
+      || !IsTextureValid(game->p.down_texture)
+      || !IsTextureValid(game->ending_tree_texture)
       || !IsTextureValid(game->font.texture)
       || !IsTextureValid(game->target.texture)
       || !IsMusicValid(game->levels[0].track)
       || !IsMusicValid(game->levels[1].track)
       || !IsMusicValid(game->levels[2].track)
       || !IsMusicValid(game->levels[3].track)
+      || !IsMusicValid(game->ending_track)
       || !IsSoundValid(game->menu_select_sound)
       || !IsSoundValid(game->fruit_pickup_sound)
       || !IsSoundValid(game->p.dash_sound)
@@ -178,6 +192,7 @@ void free_game(Game *game) {
   free_map(game->map);
   for (int i = 0; i < LEVEL_COUNT; ++i)
     UnloadMusicStream(game->levels[i].track);
+  UnloadMusicStream(game->ending_track);
   free(game->levels);
   UnloadTexture(game->sprite_sheet);
   UnloadTexture(game->background_texture);
@@ -186,6 +201,8 @@ void free_game(Game *game) {
   UnloadTexture(game->p.jump_texture);
   UnloadTexture(game->p.walk_texture);
   UnloadTexture(game->p.dead_texture);
+  UnloadTexture(game->p.down_texture);
+  UnloadTexture(game->ending_tree_texture);
   UnloadTexture(game->menu_background);
   UnloadSound(game->p.jump_sound);
   UnloadSound(game->p.coin_sound);

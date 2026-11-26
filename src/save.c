@@ -118,6 +118,18 @@ static bool parse_line(Token *tokens, Save *s, Config *c) {
         if (s) {
           s->double_jump_unlocked = tokens[i + 2].val != 0;
         }
+      } else if (strcmp(tokens[i].ident, "finished") == 0) {
+        if (s) {
+          s->finished = tokens[i + 2].val != 0;
+        }
+      } else if (strcmp(tokens[i].ident, "ending_x") == 0) {
+        if (s) {
+          s->ending_x = tokens[i + 2].val;
+        }
+      } else if (strcmp(tokens[i].ident, "ending_y") == 0) {
+        if (s) {
+          s->ending_y = tokens[i + 2].val;
+        }
       } else if (strcmp(tokens[i].ident, "sfx_on") == 0) {
         if (c) {
           c->sfx_on = tokens[i + 2].val != 0;
@@ -176,7 +188,12 @@ bool load_save_from_file(Save *s, const char *path) {
     fprintf(stderr, "load_save_from_file: save and path are required\n");
     return false;
   }
+  s->coins = 0;
+  s->current_level = 0;
+  s->ending_x = 0;
+  s->ending_y = 0;
   s->double_jump_unlocked = false;
+  s->finished = false;
   return parse_file(path, s, NULL);
 }
 
@@ -210,7 +227,10 @@ bool save_progress(Save s) {
     && fprintf(fp,
                "double_jump_unlocked: %d\n",
                s.double_jump_unlocked ? 1 : 0)
-         >= 0;
+         >= 0
+    && fprintf(fp, "finished: %d\n", s.finished ? 1 : 0) >= 0
+    && fprintf(fp, "ending_x: %d\n", s.ending_x) >= 0
+    && fprintf(fp, "ending_y: %d\n", s.ending_y) >= 0;
   if (fclose(fp) != 0)
     write_ok = false;
   if (!write_ok) {

@@ -26,6 +26,9 @@ void update_player_timers(Player *p, float dt) {
 }
 
 void move_player(Player *p, float dt) {
+  if (p->is_down)
+    return;
+
   int gamepad_left =
     (GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X) <= -0.5f
      || IsGamepadButtonDown(0, GAMEPAD_BUTTON_LEFT_FACE_LEFT));
@@ -133,6 +136,9 @@ void draw_player(Player p) {
   if (p.is_dead) {
     // the dead sprite only has a single frame
     active_texture = p.dead_texture;
+    src_rec = (Rectangle){0.0f, 0.0f, 16.0f, 16.0f};
+  } else if (p.is_down) {
+    active_texture = p.down_texture;
     src_rec = (Rectangle){0.0f, 0.0f, 16.0f, 16.0f};
   } else if (p.is_dashing) {
     active_texture = p.dash_texture;

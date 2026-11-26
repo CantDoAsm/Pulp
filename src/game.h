@@ -14,6 +14,17 @@
 #define SIGN_TEXT_MAX 256
 // The volume of the background music
 #define MUSIC_VOLUME 0.5f
+#define CAMERA_ZOOM 3.0f
+#define ENDING_CAMERA_ZOOM 4.5f
+#define ENDING_CREDITS_SPEED 100.0f
+#define ENDING_CREDITS_CONTENT_HEIGHT 520.0f
+typedef enum {
+  ENDING_NONE,
+  ENDING_SINK,
+  ENDING_TREE,
+  ENDING_CREDITS,
+  ENDING_FINISHED,
+} ending_phase_t;
 typedef struct {
   float alpha;
   bool is_paused;
@@ -41,10 +52,19 @@ typedef struct {
   Sound fruit_pickup_sound;
   Config settings;
   bool music_playing;
+  Music ending_track;
+  bool ending_music_playing;
+  bool music_fading_to_ending;
+  float ending_music_fade_progress;
   int music_level;
   int music_fade_level;
   float music_fade_progress;
   float double_jump_notification_timer;
+  ending_phase_t ending_phase;
+  float ending_timer;
+  Vector2 ending_position;
+  Vector2 ending_eye_offset;
+  Texture2D ending_tree_texture;
   // the settings menu is shown instead of the menu of the current
   // state
   bool in_settings;

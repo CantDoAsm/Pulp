@@ -8,6 +8,7 @@
 #include <string.h>
 #include "render.h"
 #include "game.h"
+#include "res.h"
 #include "tile.h"
 typedef uint8_t u8;
 // clang-format on
@@ -29,6 +30,26 @@ static void set_active_sign_text(Game *game, const char *text) {
   game->active_sign_text[SIGN_TEXT_MAX - 1] = '\0';
 }
 
+static void play_ending_music(Game *game) {
+  if (game->music_playing) {
+    StopMusicStream(game->levels[game->music_level].track);
+    game->music_playing = false;
+    game->music_level = -1;
+  }
+  if (game->music_fade_level >= 0) {
+    StopMusicStream(game->levels[game->music_fade_level].track);
+    game->music_fade_level = -1;
+    game->music_fade_progress = 0.0f;
+  }
+  if (!game->ending_music_playing) {
+    PlayMusicStream(game->ending_track);
+    SetMusicVolume(game->ending_track, MUSIC_VOLUME);
+    game->ending_music_playing = true;
+  }
+  game->music_fading_to_ending = false;
+  game->ending_music_fade_progress = 0.0f;
+}
+
 static void set_music_playing(Game *game, bool playing, float dt) {
   if (!playing) {
     if (game->music_playing) {
@@ -41,14 +62,61 @@ static void set_music_playing(Game *game, bool playing, float dt) {
       game->music_fade_level = -1;
       game->music_fade_progress = 0.0f;
     }
+    if (game->ending_music_playing || game->music_fading_to_ending) {
+      StopMusicStream(game->ending_track);
+      game->ending_music_playing = false;
+      game->music_fading_to_ending = false;
+      game->ending_music_fade_progress = 0.0f;
+      SetMusicVolume(game->ending_track, MUSIC_VOLUME);
+    }
     return;
   }
+
+  if (game->ending_phase == ENDING_FINISHED) {
+    play_ending_music(game);
+    return;
+  }
+
+  if (game->ending_music_playing)
+    return;
 
   if (!game->music_playing) {
     game->music_level = game->current_level;
     PlayMusicStream(game->levels[game->music_level].track);
     SetMusicVolume(game->levels[game->music_level].track, MUSIC_VOLUME);
     game->music_playing = true;
+  }
+
+  if (game->current_level == LEVEL_COUNT - 1
+      && game->p.dest_rec.x >= 4200.0f) {
+    if (!game->music_fading_to_ending) {
+      if (game->music_fade_level >= 0) {
+        StopMusicStream(game->levels[game->music_fade_level].track);
+        game->music_fade_level = -1;
+        game->music_fade_progress = 0.0f;
+        SetMusicVolume(game->levels[game->music_level].track,
+                       MUSIC_VOLUME);
+      }
+      game->music_fading_to_ending = true;
+      game->ending_music_fade_progress = 0.0f;
+      PlayMusicStream(game->ending_track);
+      SetMusicVolume(game->ending_track, 0.0f);
+    }
+    game->ending_music_fade_progress += dt / 0.75f;
+    float progress = game->ending_music_fade_progress;
+    if (progress >= 1.0f) {
+      StopMusicStream(game->levels[game->music_level].track);
+      game->music_playing = false;
+      game->music_level = -1;
+      game->music_fading_to_ending = false;
+      game->ending_music_playing = true;
+      SetMusicVolume(game->ending_track, MUSIC_VOLUME);
+    } else {
+      SetMusicVolume(game->levels[game->music_level].track,
+                     MUSIC_VOLUME * (1.0f - progress));
+      SetMusicVolume(game->ending_track, MUSIC_VOLUME * progress);
+    }
+    return;
   }
 
   if (game->music_fade_level >= 0
@@ -176,6 +244,26 @@ static bool apply_saved_state(Game *game, Save *s) {
     game->levels[game->current_level].starting_pos.x;
   game->p.dest_rec.y =
     game->levels[game->current_level].starting_pos.y;
+  game->p.is_down = false;
+  game->camera.target =
+    (Vector2){game->p.dest_rec.x + game->p.dest_rec.width / 2.0f,
+              game->p.dest_rec.y + game->p.dest_rec.height / 2.0f};
+  game->camera.offset =
+    (Vector2){INTERNAL_WIDTH / 2.0f, INTERNAL_HEIGHT / 2.0f};
+  game->camera.zoom = CAMERA_ZOOM;
+  if (s->finished) {
+    game->ending_position =
+      (Vector2){(float)s->ending_x, (float)s->ending_y};
+    game->ending_eye_offset = (Vector2){0.0f, 0.0f};
+    game->ending_phase = ENDING_FINISHED;
+    game->camera.zoom = ENDING_CAMERA_ZOOM;
+    game->camera.target =
+      (Vector2){game->ending_position.x,
+                game->ending_position.y
+                  - game->ending_tree_texture.height / 2.0f};
+  } else {
+    game->ending_phase = ENDING_NONE;
+  }
   set_active_sign_text(game, NULL);
   return true;
 }
@@ -332,6 +420,9 @@ gameplay_normal(Game *game,
                 float dt,
                 gameplay_state_t *state) {
   static bool debug_mode = false;
+  if (game->p.is_down)
+    return;
+
   if (game->p.dest_rec.y >= 1000) {
     kill_player(game);
   }
@@ -361,6 +452,22 @@ gameplay_normal(Game *game,
       apply_gravity(&game->p, dt);
     apply_velocity_x(&game->p, dt);
   }
+  if (game->current_level == LEVEL_COUNT - 1
+      && game->p.dest_rec.x >= 4726.0f) {
+    game->p.is_down = true;
+    game->p.is_dashing = false;
+    game->p.vel = (Vector2){0.0f, 0.0f};
+    game->ending_phase = ENDING_SINK;
+    game->ending_timer = 0.0f;
+    game->ending_eye_offset = (Vector2){0.0f, 0.0f};
+    game->ending_position =
+      (Vector2){game->p.dest_rec.x + game->p.dest_rec.width / 2.0f,
+                game->p.dest_rec.y + game->p.dest_rec.height};
+    set_active_sign_text(game, NULL);
+    update_camera(&game->camera, game->p.dest_rec, dt);
+    return;
+  }
+
   game->p.left_col = 0;
   game->p.right_col = 0;
   set_active_sign_text(game, NULL);
@@ -451,6 +558,106 @@ gameplay_normal(Game *game,
   update_player_animation(&game->p, dt);
   move_player(&game->p, dt);
 }
+
+static Vector2 get_internal_mouse_position(void) {
+  float scale_x = (float)GetScreenWidth() / INTERNAL_WIDTH;
+  float scale_y = (float)GetScreenHeight() / INTERNAL_HEIGHT;
+  float scale = fmaxf(scale_x, scale_y);
+  Vector2 mouse = GetMousePosition();
+  return (Vector2){
+    (mouse.x - ((float)GetScreenWidth() - INTERNAL_WIDTH * scale) / 2.0f)
+      / scale,
+    (mouse.y - ((float)GetScreenHeight() - INTERNAL_HEIGHT * scale) / 2.0f)
+      / scale,
+  };
+}
+
+static void update_ending_eyes(Game *game, float dt) {
+  Vector2 mouse =
+    GetScreenToWorld2D(get_internal_mouse_position(), game->camera);
+  Vector2 eye_center =
+    (Vector2){game->ending_position.x,
+              game->ending_position.y
+                - game->ending_tree_texture.height * 0.68f};
+  Vector2 toward_mouse =
+    (Vector2){mouse.x - eye_center.x, mouse.y - eye_center.y};
+  float distance = sqrtf(toward_mouse.x * toward_mouse.x
+                         + toward_mouse.y * toward_mouse.y);
+  Vector2 target = {0.0f, 0.0f};
+  if (distance < 600.0f && distance > 0.001f) {
+    target = (Vector2){toward_mouse.x / distance * 3.0f,
+                       toward_mouse.y / distance * 3.0f};
+  }
+  float follow = 1.0f - expf(-12.0f * dt);
+  game->ending_eye_offset.x +=
+    (target.x - game->ending_eye_offset.x) * follow;
+  game->ending_eye_offset.y +=
+    (target.y - game->ending_eye_offset.y) * follow;
+}
+
+static bool update_ending(Game *game, Save *save, float dt) {
+  game->ending_timer += dt;
+  switch (game->ending_phase) {
+    case ENDING_SINK: {
+      const float duration = 2.5f;
+      float progress = game->ending_timer / duration;
+      if (progress >= 1.0f) {
+        game->ending_phase = ENDING_TREE;
+        game->ending_timer = 0.0f;
+        game->p.dest_rec.y =
+          game->ending_position.y - game->p.dest_rec.height + 12.0f;
+        game->camera.zoom = ENDING_CAMERA_ZOOM;
+        game->camera.target =
+          (Vector2){game->ending_position.x,
+                    game->ending_position.y
+                      - game->ending_tree_texture.height / 2.0f};
+        break;
+      }
+      game->p.dest_rec.y =
+        game->ending_position.y - game->p.dest_rec.height
+        + 12.0f * progress;
+      break;
+    }
+    case ENDING_TREE:
+      if (game->ending_timer >= 2.5f) {
+        game->ending_phase = ENDING_CREDITS;
+        game->ending_timer = 0.0f;
+      }
+      break;
+    case ENDING_CREDITS: {
+      float credits_y =
+        INTERNAL_HEIGHT - game->ending_timer * ENDING_CREDITS_SPEED;
+      if (credits_y + ENDING_CREDITS_CONTENT_HEIGHT < 0.0f) {
+        save->finished = true;
+        save->ending_x = (int)lroundf(game->ending_position.x);
+        save->ending_y = (int)lroundf(game->ending_position.y);
+        if (!save_progress(*save)) {
+          fprintf(stderr,
+                  "Could not save completion for save slot %d\n",
+                  save->slot);
+        }
+        save->slot = 0;
+        game->save_menu.index = 0;
+        game->save_loaded = false;
+        game->p.is_down = false;
+        game->ending_timer = 0.0f;
+        game->ending_eye_offset = (Vector2){0.0f, 0.0f};
+        game->camera.zoom = CAMERA_ZOOM;
+        game->ending_phase = ENDING_NONE;
+        game->state = ST_MAIN_MENU;
+        return true;
+      }
+      break;
+    }
+    case ENDING_FINISHED:
+      update_ending_eyes(game, dt);
+      break;
+    case ENDING_NONE:
+      break;
+  }
+  return false;
+}
+
 static void gameplay_state(Game *game, Save *s) {
   float dt = GetFrameTime();
   if (game->double_jump_notification_timer > 0.0f) {
@@ -458,15 +665,16 @@ static void gameplay_state(Game *game, Save *s) {
     if (game->double_jump_notification_timer < 0.0f)
       game->double_jump_notification_timer = 0.0f;
   }
-  if (IsKeyPressed(KEY_F3))
+  if (game->ending_phase == ENDING_NONE && IsKeyPressed(KEY_F3))
     toggle_player_hitbox_debug(&game->p);
   update_grass_shader(&game->grass_shader, dt);
   s->coins = game->p.coins;
   s->current_level = game->current_level;
   game->p.sfx_on = game->settings.sfx_on;
   int key_pause =
-    (IsKeyPressed(KEY_ESCAPE)
-     || IsGamepadButtonPressed(0, GAMEPAD_BUTTON_MIDDLE_RIGHT));
+    game->ending_phase == ENDING_NONE
+    && (IsKeyPressed(KEY_ESCAPE)
+        || IsGamepadButtonPressed(0, GAMEPAD_BUTTON_MIDDLE_RIGHT));
   if (key_pause) {
     if (game->in_settings) {
       // the escape key closes the settings menu
@@ -475,7 +683,10 @@ static void gameplay_state(Game *game, Save *s) {
       game->is_paused = !game->is_paused;
     }
   }
-  if (game->is_paused) {
+  if (game->ending_phase != ENDING_NONE) {
+    if (update_ending(game, s, dt))
+      return;
+  } else if (game->is_paused) {
     MenuItemArg arg = {.is_paused = &game->is_paused,
                        .should_close = &game->should_close,
                        .config = &game->settings,
@@ -610,6 +821,8 @@ void run_game(void) {
         UpdateMusicStream(game.levels[game.music_fade_level].track);
       }
     }
+    if (game.ending_music_playing || game.music_fading_to_ending)
+      UpdateMusicStream(game.ending_track);
   }
   set_music_playing(&game, false, 0.0f);
   if (s.slot != 0) {

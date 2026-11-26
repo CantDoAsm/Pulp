@@ -25,6 +25,7 @@
     .frame_index = 0, .can_wall_jump = 1,                            \
     .animation_timer = 0.0f, .animation_speed = 0.12f,               \
     .cooldown = 0.0f, .dash_time = 0.0f, .is_dashing = false,        \
+    .is_down = false,                                                \
     .coins = 0, .coyote_time = 0.1f, .jump_buffer_time = 0.1f,       \
     .low_jump_mult = 0.5f, .jump_buffer_timer = 0.1f,                \
     .ground_accel = 900.0f, .left_col = 0, .right_col = 0,           \
@@ -36,6 +37,7 @@
     .jump_texture = LoadTexture(ASSET("sprites/player_jump.png")),   \
     .dash_texture = LoadTexture(ASSET("sprites/player_dash.png")),   \
     .dead_texture = LoadTexture(ASSET("sprites/player_dead.png")),   \
+    .down_texture = LoadTexture(ASSET("sprites/player_down.png")),   \
     .jump_sound = LoadSound(ASSET("audio/jump.wav")),                \
     .coin_sound = LoadSound(ASSET("audio/coin.wav")),                \
     .dash_sound = LoadSound(ASSET("audio/dash.wav")),                \
@@ -72,6 +74,7 @@ typedef struct {
   float low_jump_mult;
   bool is_dashing;
   bool is_dead;
+  bool is_down;
   bool show_hitbox;
   // plays the sound effects of the player
   bool sfx_on;
@@ -80,6 +83,7 @@ typedef struct {
   Texture2D jump_texture;
   Texture2D dash_texture;
   Texture2D dead_texture;
+  Texture2D down_texture;
   Sound jump_sound;
   Sound coin_sound;
   Sound dash_sound;

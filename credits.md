@@ -1,14 +1,23 @@
 
 # Credits
 
-## Sound track
+## Game credits
 
-the sound track of the first three levels was made by ['Abstraction'](https://abstractionmusic.com/) and the fourth level's was made by Luis Zuno (@ansimuz)
+| Part | Maker |
+| --- | --- |
+| Game design | Corvus |
+| Programming | Corvus and AI assistance (where noted in commits) |
+| Original art | Corvus |
+| raylib | [raysan](https://github.com/raysan5) and the raylib contributors |
 
-## Raylib
+## Music
 
-The ['raylib'](https://github.com/raysan5/raylib) library is the rendering backend and audio manager of the project. Raylib was created and maintained by ['raysan'](https://github.com/raysan5) and a team of open-source contributers.
+| Part | Maker |
+| --- | --- |
+| Levels one through three | [Abstraction](https://abstractionmusic.com/) |
+| Level four | Luis Zuno (@ansimuz) |
+| Ending | [Abstraction](https://abstractionmusic.com/) |
 
-## Everything else
-
-every other piece of art was made by the author, Corvus. And code written by A.I. is denoted as such in its commit.
+[raylib](https://github.com/raysan5/raylib) is the rendering backend and
+audio manager. It was created and is maintained by [raysan](https://github.com/raysan5)
+and the raylib contributors.

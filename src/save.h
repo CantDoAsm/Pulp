@@ -10,7 +10,10 @@ typedef struct {
   int coins;
   int current_level;
   int slot;
+  int ending_x;
+  int ending_y;
   bool double_jump_unlocked;
+  bool finished;
 } Save;
 bool load_save_from_file(Save *s, const char *path);
 bool save_progress(Save s);
